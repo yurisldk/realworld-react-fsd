@@ -30,6 +30,8 @@
     "@babel/preset-env": "^7.29.14",
     "@babel/preset-react": "^7.29.7",
     "@babel/preset-typescript": "^7.29.7",
+    "@commitlint/cli": "^21.3.0",
+    "@commitlint/config-conventional": "^21.3.0",
     "@eslint/js": "^9.39.5",
     "@faker-js/faker": "^10.6.0",
     "@jest/globals": "^29.7.0",
@@ -81,11 +83,23 @@
     "webpack-dev-server": "^5.2.7"
   },
   "lint-staged": {
-    "src/**/*.{ts,tsx}": [
+    "*.{ts,tsx,js}": [
       "eslint --fix --max-warnings 0",
       "prettier --write"
     ],
-    "*.{js,json,md,css}": "prettier --write"
+    "*.{json,md,css}": "prettier --write"
+  },
+  "commitlint": {
+    "extends": [
+      "@commitlint/config-conventional"
+    ],
+    "rules": {
+      "header-max-length": [
+        2,
+        "always",
+        72
+      ]
+    }
   },
   "browserslist": [
     "defaults and fully supports es6-module"

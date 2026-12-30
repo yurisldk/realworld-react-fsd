@@ -20,7 +20,7 @@ Suggest one Conventional Commit title for the current changes. This skill is rea
 1. Inspect changes: run `git diff --staged --stat`. If nothing is staged, inspect `git status --short` and `git diff --stat`, plus relevant untracked files. Read only the hunks needed to understand the change.
 2. If there are no changes, say so and stop.
 3. If the changes contain unrelated topics that should not share one commit, say so and propose one validated title per group.
-4. Validate every drafted title from the repository root:
-   `.agents/skills/commit-title/scripts/check_title.sh "<title>"`
-   Fix all reported errors and re-run until it prints `ok`. Do not count characters manually.
+4. Validate every drafted title with `commitlint` (the same check enforced by `.husky/commit-msg`):
+   `echo "<title>" | yarn commitlint`
+   Fix all reported errors and re-run until it exits with `0`. Do not count characters manually.
 5. For a title-only request, reply with the validated title in a code block and at most one brief note if splitting is recommended.
