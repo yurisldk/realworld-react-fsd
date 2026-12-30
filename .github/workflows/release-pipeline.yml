@@ -16,17 +16,22 @@ jobs:
     name: Validate Git Ref
     runs-on: ubuntu-latest
     outputs:
-      version: ${{ steps.version.outputs.value }}
+      tag: ${{ steps.ref.outputs.tag }}
+      version: ${{ steps.ref.outputs.version }}
     steps:
-      - name: Fail if not release tag
-        if: ${{ !startsWith(github.ref, 'refs/tags/v') }}
-        run: |
-          echo "This workflow must run from a tag matching v*."
-          exit 1
-
-      - id: version
+      - id: ref
         name: Determine release version
-        run: echo "value=${GITHUB_REF#refs/tags/v}" >> "$GITHUB_OUTPUT"
+        shell: bash
+        run: |
+          TAG="${GITHUB_REF_NAME}"
+
+          if [[ "${GITHUB_REF}" != refs/tags/* || ! "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
+            echo "Release tag must match refs/tags/vMAJOR.MINOR.PATCH, got: ${GITHUB_REF}"
+            exit 1
+          fi
+
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "version=${TAG#v}" >> "$GITHUB_OUTPUT"
 
   code-quality-and-build:
     needs: validate-ref
@@ -46,6 +51,9 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v6
 
+      - name: Set up QEMU
+        uses: docker/setup-qemu-action@v3
+
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
 
@@ -61,7 +69,7 @@ jobs:
         with:
           context: .
           file: Dockerfile
-          platforms: linux/amd64
+          platforms: linux/amd64,linux/arm64
           push: true
           provenance: false
           build-args: |
@@ -74,3 +82,43 @@ jobs:
             ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:latest
           cache-from: type=gha
           cache-to: type=gha,mode=max
+
+  github-release:
+    name: Create GitHub release
+    needs:
+      - validate-ref
+      - docker-build-push
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+        with:
+          ref: ${{ needs.validate-ref.outputs.tag }}
+
+      - name: Create release notes
+        shell: bash
+        run: |
+          VERSION="${{ needs.validate-ref.outputs.version }}"
+          awk -v version="$VERSION" '
+            $0 == "## " version " (" || $0 ~ "^## " version " \\(" { capture=1; next }
+            capture && /^## / { exit }
+            capture { print }
+          ' CHANGELOG.md > release-notes.md
+
+          if [[ ! -s release-notes.md ]]; then
+            echo "Release ${{ needs.validate-ref.outputs.tag }}" > release-notes.md
+          fi
+
+          cat >> release-notes.md <<'EOF'
+
+          Docker image:
+          `${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:${{ needs.validate-ref.outputs.version }}`
+          EOF
+
+      - name: Create GitHub release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release create "${{ needs.validate-ref.outputs.tag }}" --title "${{ needs.validate-ref.outputs.tag }}" --notes-file release-notes.md --verify-tag --draft

@@ -2,6 +2,7 @@ import { replace } from 'react-router';
 import type { LoaderFunctionArgs, RouterContextProvider } from 'react-router';
 import { getGetArticlesQueryOptions } from '~shared/api/generated/fetch/articles/articles';
 import { getGetProfileByUsernameQueryOptions } from '~shared/api/generated/fetch/profile/profile';
+import { clearSessionOnUnauthorized } from '~shared/api/handleApiError';
 import { queryClient } from '~shared/api/queryClient';
 import { userContext } from '~shared/lib/react-router/userContext';
 import { getProfileNavigation, parseProfileSearchParams, toProfileSearch } from './profile.state';
@@ -23,12 +24,17 @@ export async function profilePageLoader({ request, params, context }: LoaderFunc
 
   const navigation = getProfileNavigation(normalizedSearchParams);
   const profilePromise = queryClient
-    .fetchQuery(getGetProfileByUsernameQueryOptions(params.username, { request: { signal: request.signal } }))
-    .then((response) => response.data);
+    .query(getGetProfileByUsernameQueryOptions(params.username, { request: { signal: request.signal } }))
+    .then((response) => response.data)
+    .catch(clearSessionOnUnauthorized);
 
   const articlesPromise = queryClient
-    .fetchQuery(getGetArticlesQueryOptions(normalizedSearchParams, { request: { signal: request.signal } }))
-    .then((response) => response.data);
+    .query(getGetArticlesQueryOptions(normalizedSearchParams, { request: { signal: request.signal } }))
+    .then((response) => response.data)
+    .catch(clearSessionOnUnauthorized);
+
+  profilePromise.catch(() => undefined);
+  articlesPromise.catch(() => undefined);
 
   return {
     profilePromise,

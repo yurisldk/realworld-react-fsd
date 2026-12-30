@@ -6,7 +6,7 @@ export function LoginPage() {
   const actionData = useActionData<UserLoginActionData>();
   const navigation = useNavigation();
 
-  const isSubmitting = navigation.state === 'submitting';
+  const isSubmitting = navigation.state !== 'idle';
 
   return (
     <div className="auth-page">

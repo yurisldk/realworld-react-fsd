@@ -8,7 +8,10 @@ const MiniCssExtractPlugin = require('mini-css-extract-plugin');
 const { ProgressPlugin, DefinePlugin } = require('webpack');
 const { BundleAnalyzerPlugin } = require('webpack-bundle-analyzer');
 
-dotenv.config({ path: `.env.${process.env.NODE_ENV}` });
+dotenv.config();
+
+const API_URL = process.env.API_URL || 'http://localhost:30400/api';
+const PORT = Number(process.env.PORT || 30401);
 
 /**
  * @see https://webpack.js.org/configuration/
@@ -27,7 +30,7 @@ module.exports = (env) => {
     }),
     new DefinePlugin({
       __NODE_ENV__: JSON.stringify(process.env.NODE_ENV),
-      __API_URL__: JSON.stringify(process.env.API_URL),
+      __API_URL__: JSON.stringify(API_URL),
     }),
   ];
 
@@ -63,7 +66,7 @@ module.exports = (env) => {
   let devServer;
   if (isDev) {
     devServer = {
-      port: process.env.PORT,
+      port: PORT,
       historyApiFallback: true,
       hot: true,
       devMiddleware: { writeToDisk: true },
@@ -91,28 +94,7 @@ module.exports = (env) => {
           type: 'asset/resource',
         },
         {
-          test: /\.svg$/i,
-          use: [
-            {
-              loader: '@svgr/webpack',
-              options: {
-                icon: true,
-                svgoConfig: {
-                  plugins: [
-                    {
-                      name: 'convertColors',
-                      params: {
-                        currentColor: true,
-                      },
-                    },
-                  ],
-                },
-              },
-            },
-          ],
-        },
-        {
-          test: /\.module\.(css|scss)$/i,
+          test: /\.module\.css$/i,
           use: [
             isDev ? 'style-loader' : MiniCssExtractPlugin.loader,
             {
@@ -123,7 +105,6 @@ module.exports = (env) => {
                 },
               },
             },
-            'sass-loader',
           ],
         },
         {
@@ -157,9 +138,6 @@ module.exports = (env) => {
       alias: {
         '~app/*': path.resolve(__dirname, 'src', 'app/*'),
         '~pages/*': path.resolve(__dirname, 'src', 'pages/*'),
-        '~widgets/*': path.resolve(__dirname, 'src', 'widgets/*'),
-        '~features/*': path.resolve(__dirname, 'src', 'features/*'),
-        '~entities/*': path.resolve(__dirname, 'src', 'entities/*'),
         '~shared/*': path.resolve(__dirname, 'src', 'shared/*'),
       },
     },
@@ -199,10 +177,10 @@ module.exports = (env) => {
             priority: 40,
             enforce: true,
           },
-          commonVendor: {
-            test: /[\\/]node_modules[\\/](react-error-boundary|classnames|zod|react-icons)[\\/]/,
-            name: 'common-vendor',
-            chunks: 'all',
+          zodVendor: {
+            test: /[\\/]node_modules[\\/]zod[\\/]/,
+            name: 'zod-vendor',
+            chunks: 'async',
             priority: 30,
             enforce: true,
           },

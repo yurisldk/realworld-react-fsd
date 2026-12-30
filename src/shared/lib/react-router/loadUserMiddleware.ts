@@ -12,14 +12,14 @@ export const loadUserMiddleware: MiddlewareFunction = async ({ request, context 
   const token = getToken();
 
   if (!token) {
-    queryClient.setQueryData(getGetCurrentUserQueryKey(), null);
+    queryClient.removeQueries({ queryKey: getGetCurrentUserQueryKey() });
     context.set(userContext, null);
     return next();
   }
 
   try {
     const data = await queryClient
-      .ensureQueryData(
+      .query(
         getGetCurrentUserQueryOptions({
           query: {
             staleTime: 60 * 1000,
@@ -35,7 +35,7 @@ export const loadUserMiddleware: MiddlewareFunction = async ({ request, context 
   } catch (error) {
     if (isApiTransportError(error) && error.status === 401) {
       clearToken();
-      queryClient.setQueryData(getGetCurrentUserQueryKey(), null);
+      queryClient.clear();
       context.set(userContext, null);
       return next();
     }

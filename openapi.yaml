@@ -46,6 +46,12 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/GenericErrorModel'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GenericErrorModel'
         '422':
           description: Unexpected error
           content:
@@ -437,6 +443,12 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/GenericErrorModel'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GenericErrorModel'
         '422':
           description: Unexpected error
           content:
@@ -464,6 +476,12 @@ paths:
           description: No content
         '401':
           description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GenericErrorModel'
+        '403':
+          description: Forbidden
           content:
             application/json:
               schema:
@@ -576,6 +594,12 @@ paths:
           description: No content
         '401':
           description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GenericErrorModel'
+        '403':
+          description: Forbidden
           content:
             application/json:
               schema:
@@ -854,14 +878,11 @@ components:
       type: object
       properties:
         errors:
-          required:
-            - body
           type: object
-          properties:
-            body:
-              type: array
-              items:
-                type: string
+          additionalProperties:
+            type: array
+            items:
+              type: string
     LoginUserRequest:
       required:
         - user

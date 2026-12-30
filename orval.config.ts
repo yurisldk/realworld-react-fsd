@@ -1,4 +1,3 @@
-// eslint-disable-next-line import/no-extraneous-dependencies
 import { defineConfig } from 'orval';
 
 export default defineConfig({
@@ -8,8 +7,6 @@ export default defineConfig({
     },
     output: {
       clean: true,
-      prettier: true,
-      biome: true,
       mode: 'tags-split',
       client: 'react-query',
       httpClient: 'fetch',
@@ -22,8 +19,7 @@ export default defineConfig({
         type: 'zod',
       },
       mock: {
-        type: 'msw',
-        delay: 1000,
+        generators: [{ type: 'msw', delay: false }],
       },
       override: {
         mutator: {
@@ -52,6 +48,9 @@ export default defineConfig({
           signal: true,
         },
         zod: {
+          // zod/mini uses a functional API that tree-shakes better than classic zod
+          variant: 'mini',
+          version: 4,
           generate: {
             body: true,
             query: true,

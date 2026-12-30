@@ -18,7 +18,7 @@ export function EditorUpdatePage() {
   return (
     <Suspense fallback={<Spinner />}>
       <Await resolve={articlePromise} errorElement={<EditorContentError />}>
-        {({ article }) => <EditorForm article={article} />}
+        {({ article }) => <EditorForm key={article.slug} article={article} />}
       </Await>
     </Suspense>
   );
@@ -31,7 +31,7 @@ type EditorFormProps = {
 function EditorForm({ article }: EditorFormProps) {
   const actionData = useActionData<ArticleCreateActionData | ArticleUpdateActionData>();
   const navigation = useNavigation();
-  const isSubmitting = navigation.state === 'submitting';
+  const isSubmitting = navigation.state !== 'idle';
 
   const title = article?.title ?? '';
   const description = article?.description ?? '';
@@ -54,6 +54,7 @@ function EditorForm({ article }: EditorFormProps) {
                     name="title"
                     placeholder="Article Title"
                     defaultValue={title}
+                    required
                   />
                 </fieldset>
                 <fieldset className="form-group">
@@ -63,6 +64,7 @@ function EditorForm({ article }: EditorFormProps) {
                     name="description"
                     placeholder="What's this article about?"
                     defaultValue={description}
+                    required
                   />
                 </fieldset>
                 <fieldset className="form-group">
@@ -72,6 +74,7 @@ function EditorForm({ article }: EditorFormProps) {
                     name="body"
                     placeholder="Write your article (in markdown)"
                     defaultValue={body}
+                    required
                   />
                 </fieldset>
                 <fieldset className="form-group">

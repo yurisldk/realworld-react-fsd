@@ -13,6 +13,7 @@ export function SettingsPage() {
 
   const isUpdating = updateFetcher.state !== 'idle';
   const isLoggingOut = logoutFetcher.state !== 'idle';
+  const formKey = updateFetcher.data?.ok ? updateFetcher.data.resetKey : 'settings-form';
 
   return (
     <div className="settings-page">
@@ -23,7 +24,7 @@ export function SettingsPage() {
 
             {updateFetcher.data && !updateFetcher.data.ok && <ErrorMessages errors={updateFetcher.data.errors} />}
 
-            <updateFetcher.Form method="post" action={settingsPaths.updatePath}>
+            <updateFetcher.Form key={formKey} method="post" action={settingsPaths.updatePath}>
               <fieldset disabled={isUpdating || isLoggingOut}>
                 <fieldset className="form-group">
                   <input

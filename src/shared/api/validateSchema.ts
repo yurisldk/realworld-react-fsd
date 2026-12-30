@@ -6,8 +6,7 @@ type ValidationIssue = {
 };
 
 type SafeParseResult<TParsed> =
-  | { success: true; data: TParsed }
-  | { success: false; error: { issues: ValidationIssue[] } };
+  { success: true; data: TParsed } | { success: false; error: { issues: ValidationIssue[] } };
 
 type SafeParseSchema<TParsed> = {
   safeParse(data: unknown): SafeParseResult<TParsed>;

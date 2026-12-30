@@ -10,7 +10,7 @@ async function startApp() {
   let devtools = null;
 
   if (__NODE_ENV__ === 'development') {
-    // eslint-disable-next-line import/no-extraneous-dependencies
+    // eslint-disable-next-line import-x/no-extraneous-dependencies
     const { ReactQueryDevtools } = await import('@tanstack/react-query-devtools');
     devtools = <ReactQueryDevtools initialIsOpen={false} />;
   }

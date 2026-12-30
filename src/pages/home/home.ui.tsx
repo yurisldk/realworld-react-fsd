@@ -6,7 +6,9 @@ import type { GetArticlesParams } from '~shared/api/generated/schemas/getArticle
 import type { MultipleArticlesResponse } from '~shared/api/generated/schemas/multipleArticlesResponse.zod';
 import { formatDate } from '~shared/lib/date';
 import { AsyncErrorCard } from '~shared/ui/async-error-card/async-error-card.ui';
+import { ErrorMessages } from '~shared/ui/error-messages/error-messages.ui';
 import { Spinner } from '~shared/ui/spinner/spinner.ui';
+import type { ArticleFavoriteToggleActionData } from './actions/article-favorite-toggle.action';
 import type { HomePageLoaderData } from './home.loader';
 import { homePaths } from './home.paths';
 import type { HomeSearchParams } from './home.state';
@@ -99,8 +101,13 @@ type HomeArticlesListProps = {
 };
 
 function HomeArticlesList({ articles, articlesCount, searchParams }: HomeArticlesListProps) {
-  if (articlesCount === 0) {
-    return <div className="article-preview">No articles are here... yet.</div>;
+  if (articles.length === 0) {
+    return (
+      <>
+        <div className="article-preview">No articles are here... yet.</div>
+        <HomeArticleListPagination searchParams={searchParams} articlesCount={articlesCount} />
+      </>
+    );
   }
 
   return (
@@ -121,13 +128,14 @@ type HomeArticlePreviewCardProps = {
 function HomeArticlePreviewCard({ article }: HomeArticlePreviewCardProps) {
   const { author, updatedAt, slug, title, description, tagList } = article;
   const { username, image } = author;
+  const favoriteToggleFetcher = useFetcher<ArticleFavoriteToggleActionData>({
+    key: `article-favorite-toggle-${slug}`,
+  });
 
   return (
     <div className="article-preview" data-test="article-preview">
       <div className="article-meta">
-        <Link to={`/profile/${username}`}>
-          <img src={image} alt={username} />
-        </Link>
+        <Link to={`/profile/${username}`}>{image && <img src={image} alt={username} />}</Link>
 
         <div className="info">
           <Link className="author" to={`/profile/${username}`}>
@@ -139,6 +147,10 @@ function HomeArticlePreviewCard({ article }: HomeArticlePreviewCardProps) {
 
         <HomeFavoriteButton article={article} />
       </div>
+
+      {favoriteToggleFetcher.data && !favoriteToggleFetcher.data.ok && (
+        <ErrorMessages errors={favoriteToggleFetcher.data.errors} />
+      )}
 
       <Link className="preview-link" to={`/article/${slug}`}>
         <h1>{title}</h1>
@@ -162,7 +174,10 @@ type HomeFavoriteButtonProps = {
 
 function HomeFavoriteButton({ article }: HomeFavoriteButtonProps) {
   const { slug, favorited, favoritesCount } = article;
-  const favoriteToggleFetcher = useFetcher({ key: `article-favorite-toggle-${slug}` });
+  const favoriteToggleFetcher = useFetcher<ArticleFavoriteToggleActionData>({
+    key: `article-favorite-toggle-${slug}`,
+  });
+  const isPending = favoriteToggleFetcher.state !== 'idle';
   const optimisticOperation = favoriteToggleFetcher.formData?.get('operation');
 
   let isFavorited = favorited;
@@ -188,6 +203,7 @@ function HomeFavoriteButton({ article }: HomeFavoriteButtonProps) {
     <button
       type="button"
       onClick={handleFavoriteToggle}
+      disabled={isPending}
       aria-label={isFavorited ? 'Unfavorite article' : 'Favorite article'}
       className={isFavorited ? 'btn btn-sm pull-xs-right btn-primary' : 'btn btn-sm pull-xs-right btn-outline-primary'}
     >

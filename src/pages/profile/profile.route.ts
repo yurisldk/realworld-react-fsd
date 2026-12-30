@@ -17,9 +17,8 @@ export const profileRoute = {
       path: profilePaths.followToggle,
       middleware: [requireAuthMiddleware],
       lazy: async () => {
-        const { profileFollowToggleAction: action } = await import(
-          '~pages/profile/actions/profile-follow-toggle.action'
-        );
+        const { profileFollowToggleAction: action } =
+          await import('~pages/profile/actions/profile-follow-toggle.action');
         return { action };
       },
     },
@@ -27,9 +26,8 @@ export const profileRoute = {
       path: profilePaths.favoriteToggle,
       middleware: [requireAuthMiddleware],
       lazy: async () => {
-        const { articleFavoriteToggleAction: action } = await import(
-          '~pages/profile/actions/article-favorite-toggle.action'
-        );
+        const { articleFavoriteToggleAction: action } =
+          await import('~pages/profile/actions/article-favorite-toggle.action');
         return { action };
       },
     },

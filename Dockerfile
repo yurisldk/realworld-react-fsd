@@ -3,22 +3,22 @@ FROM node:22-alpine AS builder
 WORKDIR /app
 
 COPY package.json yarn.lock ./
-RUN yarn install --frozen-lockfile
+RUN yarn install --frozen-lockfile --ignore-scripts
 
-COPY tsconfig.json webpack.config.js openapi.yaml orval.config.ts convert-zod-mini.ts ./
+COPY tsconfig.json webpack.config.js openapi.yaml orval.config.ts ./
 COPY src ./src
 COPY public ./public
 
-ARG API_URL
+ARG API_URL=http://localhost:30400/api
 ENV API_URL=${API_URL}
 
-RUN yarn generate
-RUN yarn build:prod
+RUN yarn orval
+RUN yarn build
 
 FROM nginx:alpine
 
 COPY --from=builder /app/build /usr/share/nginx/html
-COPY nginx.conf /etc/nginx/nginx.conf
+COPY docker/nginx.conf /etc/nginx/nginx.conf
 
 ARG VERSION
 ARG BUILD_DATE

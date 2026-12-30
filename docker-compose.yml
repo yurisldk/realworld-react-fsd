@@ -1,9 +1,36 @@
+# Local backend stack for frontend development (PostgreSQL + RealWorld API).
+# Start with: docker compose up -d
 services:
-  frontend:
-    build:
-      context: .
-      args:
-        API_URL: ${API_URL}
-    image: ${IMAGE_NAME:-realworld-frontend:local}
+  db:
+    image: postgres:15-alpine
+    environment:
+      POSTGRES_USER: ${DB_USERNAME:-myuser}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-mypassword}
+      POSTGRES_DB: ${DB_NAME:-mydb}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U ${DB_USERNAME:-myuser} -d ${DB_NAME:-mydb}']
+      interval: 2s
+      timeout: 3s
+      retries: 20
+
+  api:
+    image: ${API_IMAGE:-ghcr.io/yurisldk/realworld-api:latest}
+    environment:
+      DATABASE_URL: postgresql://${DB_USERNAME:-myuser}:${DB_PASSWORD:-mypassword}@db:5432/${DB_NAME:-mydb}
+      JWT_SECRET: ${JWT_SECRET:-theSecretForCreatingTheJWT}
+      NODE_ENV: development
+      PORT: ${API_PORT:-30400}
+      AUTO_SEED: ${AUTO_SEED:-true}
+      TEST_UTILS_TOKEN: ${TEST_UTILS_TOKEN:-foo.bar.baz}
+      MIN_REQUEST_DELAY_MS: ${MIN_REQUEST_DELAY_MS:-0}
+      MAX_REQUEST_DELAY_MS: ${MAX_REQUEST_DELAY_MS:-0}
+    depends_on:
+      db:
+        condition: service_healthy
     ports:
-      - '${WEB_SERVER_PORT_EXTERNAL}:${WEB_SERVER_PORT_INTERNAL}'
+      - '${API_PORT:-30400}:${API_PORT:-30400}'
+
+volumes:
+  postgres_data:

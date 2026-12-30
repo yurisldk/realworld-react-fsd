@@ -1,6 +1,6 @@
 import type { ActionFunctionArgs, RouterContextProvider } from 'react-router';
 import { deleteArticleComment } from '~shared/api/generated/fetch/comments/comments';
-import { handleApiError } from '~shared/api/handleApiError';
+import { handleInlineActionError } from '~shared/api/handleApiError';
 
 export async function commentDeleteAction({ request, params }: ActionFunctionArgs<RouterContextProvider>) {
   if (!params?.slug) {
@@ -20,8 +20,10 @@ export async function commentDeleteAction({ request, params }: ActionFunctionArg
 
   try {
     await deleteArticleComment(slug, id, { signal: request.signal });
-    return new Response(null, { status: 204 });
+    return { ok: true as const };
   } catch (error) {
-    return handleApiError(error);
+    return handleInlineActionError(error);
   }
 }
+
+export type CommentDeleteActionData = typeof commentDeleteAction;

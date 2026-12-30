@@ -1,4 +1,4 @@
-import { Link, createBrowserRouter, isRouteErrorResponse, redirect, useRouteError } from 'react-router';
+import { Link, createBrowserRouter, isRouteErrorResponse, redirect, useRevalidator, useRouteError } from 'react-router';
 import { getErrorMessage } from '~shared/lib/react-router/getErrorMessage';
 import { loadUserMiddleware } from '~shared/lib/react-router/loadUserMiddleware';
 import { Spinner } from '~shared/ui/spinner/spinner.ui';
@@ -31,8 +31,9 @@ export const browserRouter = () =>
     },
   ]);
 
-function RootErrorBoundary() {
+export function RootErrorBoundary() {
   const error = useRouteError();
+  const revalidator = useRevalidator();
   const isUnauthorized = isRouteErrorResponse(error) && error.status === 401;
 
   return (
@@ -50,11 +51,25 @@ function RootErrorBoundary() {
                   isUnauthorized ? 'Your token is invalid or expired. Please log in again.' : 'Something went wrong.',
                 )}
               </p>
-              {isUnauthorized && (
+              {isUnauthorized ? (
                 <p className="card-text">
                   <Link to="/login" replace>
                     Go to login
                   </Link>
+                </p>
+              ) : (
+                <p className="card-text">
+                  <Link to="/" replace>
+                    Go to home
+                  </Link>
+                  {' · '}
+                  <button
+                    type="button"
+                    className="btn btn-sm btn-outline-primary"
+                    onClick={() => revalidator.revalidate()}
+                  >
+                    Try again
+                  </button>
                 </p>
               )}
             </div>

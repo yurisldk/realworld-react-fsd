@@ -12,7 +12,23 @@ import { validateSchema } from '~shared/api/validateSchema';
 
 export async function userRegisterAction({ request }: ActionFunctionArgs<RouterContextProvider>) {
   const formData = await request.formData();
-  const validation = validateSchema(CreateUserBody, { user: Object.fromEntries(formData) });
+  const rawFields = Object.fromEntries(formData);
+  const username = typeof rawFields.username === 'string' ? rawFields.username.trim() : '';
+  const email = typeof rawFields.email === 'string' ? rawFields.email.trim() : '';
+  const password = typeof rawFields.password === 'string' ? rawFields.password.trim() : '';
+
+  if (!username || !email || !password) {
+    return {
+      ok: false as const,
+      errors: {
+        ...(!username ? { username: ["can't be blank"] } : {}),
+        ...(!email ? { email: ["can't be blank"] } : {}),
+        ...(!password ? { password: ["can't be blank"] } : {}),
+      },
+    };
+  }
+
+  const validation = validateSchema(CreateUserBody, { user: { username, email, password } });
 
   if (!validation.ok) {
     return validation;
@@ -21,7 +37,7 @@ export async function userRegisterAction({ request }: ActionFunctionArgs<RouterC
   try {
     const response = await createUser(validation.data, { signal: request.signal });
     setToken(response.data.user.token);
-    queryClient.setQueryData(getGetCurrentUserQueryKey(), response);
+    queryClient.setQueryData(getGetCurrentUserQueryKey(), { ...response, status: 200 });
     return redirect('/settings');
   } catch (error) {
     return handleApiError(error);

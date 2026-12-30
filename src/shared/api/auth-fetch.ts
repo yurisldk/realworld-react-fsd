@@ -6,6 +6,10 @@ export interface ApiTransportError<Info = unknown> extends Error {
   headers?: Headers;
 }
 
+export function isApiTransportError<Info = unknown>(error: unknown): error is ApiTransportError<Info> {
+  return error instanceof Error && 'status' in error && 'info' in error;
+}
+
 function mergeHeaders(headers?: HeadersInit) {
   const mergedHeaders = new Headers(headers);
   const authHeader = getAuthHeader();
@@ -61,9 +65,15 @@ function createTransportError(response: Response, info: unknown): ApiTransportEr
 export async function apiFetch<T>(url: string, options: RequestInit = {}) {
   const requestUrl = new URL(url, __API_URL__);
   const apiUrl = new URL(__API_URL__);
+  const normalizedApiPath = apiUrl.pathname.replace(/\/+$/, '');
 
   requestUrl.protocol = apiUrl.protocol;
-  requestUrl.host = apiUrl.host;
+  requestUrl.hostname = apiUrl.hostname;
+  requestUrl.port = apiUrl.port;
+
+  if (normalizedApiPath && normalizedApiPath !== '/api' && /^\/api(\/|$)/.test(requestUrl.pathname)) {
+    requestUrl.pathname = requestUrl.pathname.replace(/^\/api/, normalizedApiPath);
+  }
 
   const response = await fetch(requestUrl.toString(), {
     ...options,

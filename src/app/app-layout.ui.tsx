@@ -1,6 +1,6 @@
 import { IoCreateOutline, IoSettingsSharp } from 'react-icons/io5';
 import { useLoaderData, Outlet, NavLink } from 'react-router';
-import { UserResponse } from '~shared/api/generated/schemas/userResponse.zod';
+import type { UserResponse } from '~shared/api/generated/schemas/userResponse.zod';
 import { GlobalProgressBar } from '~shared/ui/global-progress-bar/global-progress-bar.ui';
 import { AppLoaderData } from './app.loader';
 
@@ -18,7 +18,7 @@ export function Layout() {
           </NavLink>
           <ul className="nav navbar-nav pull-xs-right">
             <li className="nav-item">
-              <NavLink className="nav-link" to="/">
+              <NavLink className="nav-link" to="/" end>
                 Home
               </NavLink>
             </li>
@@ -55,7 +55,7 @@ function UserLinks({ user }: UserLinksProps) {
   return (
     <>
       <li className="nav-item">
-        <NavLink className="nav-link" to="/editor">
+        <NavLink className="nav-link" to="/editor" end>
           <IoCreateOutline size={16} /> New Article
         </NavLink>
       </li>
@@ -66,7 +66,7 @@ function UserLinks({ user }: UserLinksProps) {
       </li>
       <li className="nav-item">
         <NavLink className="nav-link" to={`/profile/${username}`}>
-          <img className="user-pic" src={image} alt={username} /> {username}
+          {image && <img className="user-pic" src={image} alt={username} />} {username}
         </NavLink>
       </li>
     </>

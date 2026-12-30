@@ -167,7 +167,18 @@ build
 # SvelteKit build / generate output
 .svelte-kit
 
+# Local env overrides
+.env
+
 # Generated API artifacts
 src/shared/api/generated
+
+# Local agent workspace notes and machine-local settings
+.agents/tasks/
+.claude/settings.local.json
+
+# Playwright reports and artifacts
+playwright-report/
+test-results/
 
 # End of https://www.toptal.com/developers/gitignore/api/node,macos
