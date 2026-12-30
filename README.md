@@ -2,6 +2,8 @@
 
 [RealWorld](https://github.com/gothinkster/realworld) Conduit app built with React 19, TypeScript, React Router 7, TanStack Query 5, and Zod 4 in a page-scoped Feature-Sliced Design (FSD) layout. Pairs with [node-express-realworld-example-app](https://github.com/yurisldk/node-express-realworld-example-app).
 
+![RealWorld Conduit demo](https://github.com/user-attachments/assets/5c7bd332-944e-4963-bc33-e1f47615a2d1)
+
 ## Quick Start
 
 Requires Node.js 22+, Yarn, and Docker.
