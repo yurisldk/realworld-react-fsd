@@ -17,7 +17,7 @@ module.exports = {
   },
   // ESM-only packages pulled in by msw v2 and Orval MSW mocks
   transformIgnorePatterns: [
-    '/node_modules/(?!(until-async|rettime|@open-draft/deferred-promise|@mswjs/interceptors|outvariant|strict-event-emitter|@faker-js/faker)/)',
+    '[\\\\/]node_modules[\\\\/](?!(until-async|rettime|@open-draft[\\\\/]deferred-promise|@mswjs[\\\\/]interceptors|outvariant|strict-event-emitter|@faker-js[\\\\/]faker)[\\\\/])',
   ],
   globals: {
     __API_URL__: 'http://api.test/api',

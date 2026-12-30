@@ -71,7 +71,7 @@ Production builds enforce a `400 KiB` initial entrypoint budget via route code-s
 | `yarn lint`     | Run ESLint across the repository (`--fix` to auto-fix)                    |
 | `yarn validate` | Run Prettier check, ESLint, `dependency-cruiser`, TypeScript, and Jest    |
 
-Other tools via Yarn: `yarn orval` (regenerate API client/schemas from `openapi.yaml`), `yarn prettier --write .` (format files), `E2E_BASE_URL=http://localhost:30401 yarn test:e2e` (run Playwright against a running container).
+Other tools via Yarn: `yarn orval` (regenerate API client/schemas from `openapi.yaml`), `yarn prettier --write .` (format files), `yarn cross-env E2E_BASE_URL=http://localhost:30401 yarn test:e2e` (run Playwright against a running container).
 
 ## Docker
 
