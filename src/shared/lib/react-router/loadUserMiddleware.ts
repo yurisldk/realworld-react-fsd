@@ -35,7 +35,7 @@ export const loadUserMiddleware: MiddlewareFunction = async ({ request, context 
   } catch (error) {
     if (isApiTransportError(error) && error.status === 401) {
       clearToken();
-      queryClient.removeQueries({ queryKey: getGetCurrentUserQueryKey() });
+      queryClient.clear();
       context.set(userContext, null);
       return next();
     }

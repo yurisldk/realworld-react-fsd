@@ -7,7 +7,11 @@ import { formatDate } from '~shared/lib/date';
 import { AsyncErrorCard } from '~shared/ui/async-error-card/async-error-card.ui';
 import { ErrorMessages } from '~shared/ui/error-messages/error-messages.ui';
 import { Spinner } from '~shared/ui/spinner/spinner.ui';
+import type { ArticleDeleteActionData } from './actions/article-delete.action';
+import type { ArticleFavoriteToggleActionData } from './actions/article-favorite-toggle.action';
 import type { CommentCreateActionData } from './actions/comment-create.action';
+import type { CommentDeleteActionData } from './actions/comment-delete.action';
+import type { ProfileFollowToggleActionData } from './actions/profile-follow-toggle.action';
 import type { ArticlePageLoaderData } from './article.loader';
 import { articlePaths } from './article.paths';
 
@@ -15,7 +19,6 @@ export function ArticlePage() {
   return (
     <div className="article-page">
       <ArticleView />
-      <ArticleComments />
     </div>
   );
 }
@@ -26,7 +29,12 @@ function ArticleView() {
   return (
     <Suspense fallback={<Spinner />}>
       <Await resolve={articlePromise} errorElement={<ArticleContentError />}>
-        {(articleData) => <ArticleContent article={articleData.article} />}
+        {(articleData) => (
+          <>
+            <ArticleContent article={articleData.article} />
+            <ArticleComments />
+          </>
+        )}
       </Await>
     </Suspense>
   );
@@ -79,38 +87,54 @@ type ArticleActionsBlockProps = {
 };
 
 function ArticleActionsBlock({ article }: ArticleActionsBlockProps) {
+  const { slug = '' } = useParams();
   const { userData } = useLoaderData<ArticlePageLoaderData>();
 
   const { createdAt, favorited, favoritesCount = 0, author } = article;
   const { username, following, image } = author;
   const isAuthor = userData?.user?.username === username;
 
+  const followToggleFetcher = useFetcher<ProfileFollowToggleActionData>({
+    key: `article-follow-toggle-${slug}-${username}`,
+  });
+  const favoriteToggleFetcher = useFetcher<ArticleFavoriteToggleActionData>({
+    key: `article-favorite-toggle-${slug}`,
+  });
+  const deleteArticleFetcher = useFetcher<ArticleDeleteActionData>({ key: `article-delete-${slug}` });
+
+  const actionError =
+    (followToggleFetcher.data && !followToggleFetcher.data.ok && followToggleFetcher.data.errors) ||
+    (favoriteToggleFetcher.data && !favoriteToggleFetcher.data.ok && favoriteToggleFetcher.data.errors) ||
+    (deleteArticleFetcher.data && !deleteArticleFetcher.data.ok && deleteArticleFetcher.data.errors) ||
+    null;
+
   return (
-    <div className="article-meta">
-      <Link to={`/profile/${username}`}>
-        <img src={image} alt={username} />
-      </Link>
-      <div className="info">
-        <Link to={`/profile/${username}`} className="author">
-          {username}
-        </Link>
-        <span className="date">{formatDate(createdAt)}</span>
+    <>
+      <div className="article-meta">
+        <Link to={`/profile/${username}`}>{image && <img src={image} alt={username} />}</Link>
+        <div className="info">
+          <Link to={`/profile/${username}`} className="author">
+            {username}
+          </Link>
+          <span className="date">{formatDate(createdAt)}</span>
+        </div>
+        {!isAuthor && (
+          <>
+            <FollowAuthorButton username={username} following={following} />
+            &nbsp;
+            <FavoriteArticleButton favorited={favorited} favoritesCount={favoritesCount} />
+          </>
+        )}
+        {isAuthor && (
+          <>
+            <EditArticleButton />
+            &nbsp;
+            <DeleteArticleButton />
+          </>
+        )}
       </div>
-      {!isAuthor && (
-        <>
-          <FollowAuthorButton username={username} following={following} />
-          &nbsp;
-          <FavoriteArticleButton favorited={favorited} favoritesCount={favoritesCount} />
-        </>
-      )}
-      {isAuthor && (
-        <>
-          <EditArticleButton />
-          &nbsp;
-          <DeleteArticleButton />
-        </>
-      )}
-    </div>
+      {actionError && <ErrorMessages errors={actionError} />}
+    </>
   );
 }
 
@@ -121,7 +145,10 @@ type FollowAuthorButtonProps = {
 
 function FollowAuthorButton({ username, following }: FollowAuthorButtonProps) {
   const { slug = '' } = useParams();
-  const followToggleFetcher = useFetcher({ key: `article-follow-toggle-${slug}-${username}` });
+  const followToggleFetcher = useFetcher<ProfileFollowToggleActionData>({
+    key: `article-follow-toggle-${slug}-${username}`,
+  });
+  const isPending = followToggleFetcher.state !== 'idle';
   const optimisticOperation = followToggleFetcher.formData?.get('operation');
 
   let isFollowing = following;
@@ -146,6 +173,7 @@ function FollowAuthorButton({ username, following }: FollowAuthorButtonProps) {
     <button
       type="button"
       onClick={handleFollowToggle}
+      disabled={isPending}
       aria-label={isFollowing ? 'Unfollow author' : 'Follow author'}
       className={isFollowing ? 'btn btn-sm btn-secondary' : 'btn btn-sm btn-outline-secondary'}
     >
@@ -163,7 +191,10 @@ type FavoriteArticleButtonProps = {
 function FavoriteArticleButton({ favorited, favoritesCount }: FavoriteArticleButtonProps) {
   const { slug = '' } = useParams();
 
-  const favoriteToggleFetcher = useFetcher({ key: `article-favorite-toggle-${slug}` });
+  const favoriteToggleFetcher = useFetcher<ArticleFavoriteToggleActionData>({
+    key: `article-favorite-toggle-${slug}`,
+  });
+  const isPending = favoriteToggleFetcher.state !== 'idle';
   const optimisticOperation = favoriteToggleFetcher.formData?.get('operation');
 
   let isFavorited = favorited;
@@ -189,6 +220,7 @@ function FavoriteArticleButton({ favorited, favoritesCount }: FavoriteArticleBut
     <button
       type="button"
       onClick={handleFavoriteToggle}
+      disabled={isPending}
       aria-label={isFavorited ? 'Unfavorite article' : 'Favorite article'}
       className={isFavorited ? 'btn btn-sm btn-primary' : 'btn btn-sm btn-outline-primary'}
     >
@@ -212,7 +244,7 @@ function EditArticleButton() {
 function DeleteArticleButton() {
   const { slug = '' } = useParams();
 
-  const deleteArticleFetcher = useFetcher({ key: `article-delete-${slug}` });
+  const deleteArticleFetcher = useFetcher<ArticleDeleteActionData>({ key: `article-delete-${slug}` });
   const deleteArticlePending = deleteArticleFetcher.state !== 'idle';
 
   const handleDeleteArticle = () => {
@@ -271,10 +303,14 @@ function CommentsList({ commentsData }: CommentsListProps) {
             <p className="card-text">{body}</p>
           </div>
           <div className="card-footer">
-            <Link to={`/profile/${author.username}`} className="comment-author">
-              <img src={author.image} className="comment-author-img" alt={author.username} />
-            </Link>
-            &nbsp;
+            {author.image && (
+              <>
+                <Link to={`/profile/${author.username}`} className="comment-author">
+                  <img src={author.image} className="comment-author-img" alt={author.username} />
+                </Link>
+                &nbsp;
+              </>
+            )}
             <Link to={`/profile/${author.username}`} className="comment-author">
               {author.username}
             </Link>
@@ -293,20 +329,25 @@ type DeleteCommentButtonProps = {
 };
 
 function DeleteCommentButton({ slug, id }: DeleteCommentButtonProps) {
-  const deleteCommentFetcher = useFetcher({ key: `comment-delete-${slug}-${id}` });
+  const deleteCommentFetcher = useFetcher<CommentDeleteActionData>({ key: `comment-delete-${slug}-${id}` });
   const deleteCommentPending = deleteCommentFetcher.state !== 'idle';
 
   return (
-    <deleteCommentFetcher.Form method="DELETE" action={articlePaths.getCommentPath(slug, id)} className="mod-options">
-      <button
-        type="submit"
-        disabled={deleteCommentPending}
-        aria-label="Delete comment"
-        data-test="comment-delete-button"
-      >
-        <IoTrash size={16} />
-      </button>
-    </deleteCommentFetcher.Form>
+    <>
+      <deleteCommentFetcher.Form method="DELETE" action={articlePaths.getCommentPath(slug, id)} className="mod-options">
+        <button
+          type="submit"
+          disabled={deleteCommentPending}
+          aria-label="Delete comment"
+          data-test="comment-delete-button"
+        >
+          <IoTrash size={16} />
+        </button>
+      </deleteCommentFetcher.Form>
+      {deleteCommentFetcher.data && !deleteCommentFetcher.data.ok && (
+        <ErrorMessages errors={deleteCommentFetcher.data.errors} />
+      )}
+    </>
   );
 }
 
@@ -330,27 +371,29 @@ function CreateCommentForm() {
         action={articlePaths.getCommentsPath(slug)}
         className="card comment-form"
       >
-        <div className="card-block">
-          <textarea
-            className="form-control"
-            name="body"
-            placeholder="Write a comment..."
-            rows={3}
-            required
-            data-test="comment-input"
-          />
-        </div>
-        <div className="card-footer">
-          <img src={image} className="comment-author-img" alt={username} />
-          <button
-            className="btn btn-sm btn-primary"
-            type="submit"
-            disabled={createCommentPending}
-            data-test="comment-submit"
-          >
-            Post Comment
-          </button>
-        </div>
+        <fieldset disabled={createCommentPending}>
+          <div className="card-block">
+            <textarea
+              className="form-control"
+              name="body"
+              placeholder="Write a comment..."
+              rows={3}
+              required
+              data-test="comment-input"
+            />
+          </div>
+          <div className="card-footer">
+            {image && <img src={image} className="comment-author-img" alt={username} />}
+            <button
+              className="btn btn-sm btn-primary"
+              type="submit"
+              disabled={createCommentPending}
+              data-test="comment-submit"
+            >
+              Post Comment
+            </button>
+          </div>
+        </fieldset>
       </createCommentFetcher.Form>
     </>
   );

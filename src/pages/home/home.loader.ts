@@ -5,6 +5,7 @@ import {
   getGetArticlesQueryOptions,
 } from '~shared/api/generated/fetch/articles/articles';
 import { getGetTagsQueryOptions } from '~shared/api/generated/fetch/tags/tags';
+import { clearSessionOnUnauthorized } from '~shared/api/handleApiError';
 import { queryClient } from '~shared/api/queryClient';
 import { userContext } from '~shared/lib/react-router/userContext';
 import { getHomeNavigation, parseHomeSearchParams, toHomeSearch } from './home.state';
@@ -29,7 +30,8 @@ export async function homePageLoader({ request, context }: LoaderFunctionArgs<Ro
 
   const tagsPromise = queryClient
     .fetchQuery(getGetTagsQueryOptions({ request: { signal: request.signal } }))
-    .then((response) => response.data);
+    .then((response) => response.data)
+    .catch(clearSessionOnUnauthorized);
 
   let articlesPromise;
   if (normalizedSearchParams.feed === 'personal') {
@@ -40,12 +42,17 @@ export async function homePageLoader({ request, context }: LoaderFunctionArgs<Ro
           { request: { signal: request.signal } },
         ),
       )
-      .then((response) => response.data);
+      .then((response) => response.data)
+      .catch(clearSessionOnUnauthorized);
   } else {
     articlesPromise = queryClient
       .fetchQuery(getGetArticlesQueryOptions(normalizedSearchParams, { request: { signal: request.signal } }))
-      .then((response) => response.data);
+      .then((response) => response.data)
+      .catch(clearSessionOnUnauthorized);
   }
+
+  tagsPromise.catch(() => undefined);
+  articlesPromise.catch(() => undefined);
 
   return { articlesPromise, tagsPromise, userData, searchParams: normalizedSearchParams, navigation };
 }

@@ -7,7 +7,10 @@ import type { MultipleArticlesResponse } from '~shared/api/generated/schemas/mul
 import type { ProfileResponse } from '~shared/api/generated/schemas/profileResponse.zod';
 import { formatDate } from '~shared/lib/date';
 import { AsyncErrorCard } from '~shared/ui/async-error-card/async-error-card.ui';
+import { ErrorMessages } from '~shared/ui/error-messages/error-messages.ui';
 import { Spinner } from '~shared/ui/spinner/spinner.ui';
+import type { ArticleFavoriteToggleActionData } from './actions/article-favorite-toggle.action';
+import type { ProfileFollowToggleActionData } from './actions/profile-follow-toggle.action';
 import type { ProfilePageLoaderData } from './profile.loader';
 import { profilePaths } from './profile.paths';
 import { getProfileArticlesLink, getProfileFavoritedLink } from './profile.state';
@@ -48,16 +51,23 @@ type ProfileInfoProps = {
 
 function ProfileInfo({ profile }: ProfileInfoProps) {
   const { userData } = useLoaderData<ProfilePageLoaderData>();
+  const followToggleFetcher = useFetcher<ProfileFollowToggleActionData>({
+    key: `profile-follow-toggle-${profile.username}`,
+  });
 
   const isOwnProfile = userData?.user?.username === profile.username;
 
   return (
     <>
-      <img src={profile.image} className="user-img" alt={profile.username} />
+      {profile.image && <img src={profile.image} className="user-img" alt={profile.username} />}
       <h4 data-test="app-header-username">{profile.username}</h4>
       <p data-test="app-header-bio">{profile.bio}</p>
 
       {!isOwnProfile && <ProfileFollowButton profile={profile} />}
+
+      {followToggleFetcher.data && !followToggleFetcher.data.ok && (
+        <ErrorMessages errors={followToggleFetcher.data.errors} />
+      )}
 
       {isOwnProfile && (
         <Link to="/settings" className="btn btn-sm btn-outline-secondary action-btn">
@@ -74,7 +84,10 @@ type ProfileFollowButtonProps = {
 };
 
 function ProfileFollowButton({ profile }: ProfileFollowButtonProps) {
-  const followToggleFetcher = useFetcher({ key: `profile-follow-toggle-${profile.username}` });
+  const followToggleFetcher = useFetcher<ProfileFollowToggleActionData>({
+    key: `profile-follow-toggle-${profile.username}`,
+  });
+  const isPending = followToggleFetcher.state !== 'idle';
   const optimisticOperation = followToggleFetcher.formData?.get('operation');
 
   let isFollowing = profile.following;
@@ -102,6 +115,7 @@ function ProfileFollowButton({ profile }: ProfileFollowButtonProps) {
     <button
       type="button"
       onClick={onToggleFollow}
+      disabled={isPending}
       aria-label={isFollowing ? 'Unfollow user' : 'Follow user'}
       className={
         isFollowing ? 'btn btn-sm btn-outline-secondary action-btn' : 'btn btn-sm btn-outline-primary action-btn'
@@ -167,8 +181,13 @@ type ProfileArticlesListProps = {
 };
 
 function ProfileArticlesList({ articles, articlesCount, searchParams }: ProfileArticlesListProps) {
-  if (articlesCount === 0) {
-    return <div className="article-preview">No articles are here... yet.</div>;
+  if (articles.length === 0) {
+    return (
+      <>
+        <div className="article-preview">No articles are here... yet.</div>
+        <ProfileArticleListPagination searchParams={searchParams} articlesCount={articlesCount} />
+      </>
+    );
   }
 
   return (
@@ -189,13 +208,14 @@ type ProfileArticlePreviewCardProps = {
 function ProfileArticlePreviewCard({ article }: ProfileArticlePreviewCardProps) {
   const { author, updatedAt, slug, title, description, tagList } = article;
   const { username: authorUsername, image } = author;
+  const favoriteToggleFetcher = useFetcher<ArticleFavoriteToggleActionData>({
+    key: `article-favorite-toggle-${slug}`,
+  });
 
   return (
     <div className="article-preview" data-test="article-preview">
       <div className="article-meta">
-        <Link to={`/profile/${authorUsername}`}>
-          <img src={image} alt={authorUsername} />
-        </Link>
+        <Link to={`/profile/${authorUsername}`}>{image && <img src={image} alt={authorUsername} />}</Link>
 
         <div className="info">
           <Link className="author" to={`/profile/${authorUsername}`}>
@@ -207,6 +227,10 @@ function ProfileArticlePreviewCard({ article }: ProfileArticlePreviewCardProps) 
 
         <ProfileFavoriteButton article={article} />
       </div>
+
+      {favoriteToggleFetcher.data && !favoriteToggleFetcher.data.ok && (
+        <ErrorMessages errors={favoriteToggleFetcher.data.errors} />
+      )}
 
       <Link className="preview-link" to={`/article/${slug}`}>
         <h1>{title}</h1>
@@ -232,7 +256,10 @@ function ProfileFavoriteButton({ article }: ProfileFavoriteButtonProps) {
   const { username = '' } = useParams();
 
   const { slug, favorited, favoritesCount } = article;
-  const favoriteToggleFetcher = useFetcher({ key: `article-favorite-toggle-${slug}` });
+  const favoriteToggleFetcher = useFetcher<ArticleFavoriteToggleActionData>({
+    key: `article-favorite-toggle-${slug}`,
+  });
+  const isPending = favoriteToggleFetcher.state !== 'idle';
   const optimisticOperation = favoriteToggleFetcher.formData?.get('operation');
 
   let isFavorited = favorited;
@@ -261,6 +288,7 @@ function ProfileFavoriteButton({ article }: ProfileFavoriteButtonProps) {
     <button
       type="button"
       onClick={handleFavoriteToggle}
+      disabled={isPending}
       aria-label={isFavorited ? 'Unfavorite article' : 'Favorite article'}
       className={isFavorited ? 'btn btn-sm pull-xs-right btn-primary' : 'btn btn-sm pull-xs-right btn-outline-primary'}
     >

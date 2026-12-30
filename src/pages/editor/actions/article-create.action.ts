@@ -10,10 +10,14 @@ function parseTags(value: FormDataEntryValue | null) {
     return undefined;
   }
 
-  const tags = String(value)
-    .split(/[\s,]+/)
-    .map((tag) => tag.trim())
-    .filter(Boolean);
+  const tags = Array.from(
+    new Set(
+      String(value)
+        .split(/[\s,]+/)
+        .map((tag) => tag.trim())
+        .filter(Boolean),
+    ),
+  );
 
   return tags.length > 0 ? tags : undefined;
 }
@@ -21,8 +25,23 @@ function parseTags(value: FormDataEntryValue | null) {
 export async function articleCreateAction({ request }: ActionFunctionArgs<RouterContextProvider>) {
   const formData = await request.formData();
   const fields = Object.fromEntries(formData);
+  const title = typeof fields.title === 'string' ? fields.title.trim() : '';
+  const description = typeof fields.description === 'string' ? fields.description.trim() : '';
+  const body = typeof fields.body === 'string' ? fields.body.trim() : '';
+
+  if (!title || !description || !body) {
+    return {
+      ok: false as const,
+      errors: {
+        ...(!title ? { title: ["can't be blank"] } : {}),
+        ...(!description ? { description: ["can't be blank"] } : {}),
+        ...(!body ? { body: ["can't be blank"] } : {}),
+      },
+    };
+  }
+
   const validation = validateSchema(CreateArticleBody, {
-    article: { ...fields, tagList: parseTags(fields.tagList) },
+    article: { title, description, body, tagList: parseTags(fields.tagList) },
   });
 
   if (!validation.ok) {

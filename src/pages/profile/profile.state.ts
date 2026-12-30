@@ -37,11 +37,7 @@ export function parseProfileSearchParams(searchParams: URLSearchParams, username
   });
 
   if (filter.favorited) {
-    return { ...pagination, favorited: filter.favorited };
-  }
-
-  if (filter.author) {
-    return { ...pagination, author: filter.author };
+    return { ...pagination, favorited: username };
   }
 
   return { ...pagination, author: username };

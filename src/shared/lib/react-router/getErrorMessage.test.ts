@@ -14,6 +14,20 @@ describe('getErrorMessage', () => {
     expect(getErrorMessage(routeError, 'Fallback')).toBe('404 Not Found');
   });
 
+  it('extracts field errors or status from ApiTransportError', () => {
+    const withErrors = Object.assign(new Error('Request failed'), {
+      status: 404,
+      info: { errors: { article: ['not found'] } },
+    });
+    const statusOnly = Object.assign(new Error('Request failed'), {
+      status: 503,
+      info: {},
+    });
+
+    expect(getErrorMessage(withErrors, 'Fallback')).toBe('article not found');
+    expect(getErrorMessage(statusOnly, 'Fallback')).toBe('Request failed (503)');
+  });
+
   it('returns Error.message when given an Error instance', () => {
     expect(getErrorMessage(new Error('Network down'), 'Fallback')).toBe('Network down');
   });

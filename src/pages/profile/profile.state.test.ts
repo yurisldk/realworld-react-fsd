@@ -40,4 +40,17 @@ describe('profile.state', () => {
       isFavoritedFeedActive: true,
     });
   });
+
+  it('constrains author and favorited filters to the profile username', () => {
+    expect(parseProfileSearchParams(new URLSearchParams('author=bob'), 'alice')).toEqual({
+      limit: 10,
+      offset: 0,
+      author: 'alice',
+    });
+    expect(parseProfileSearchParams(new URLSearchParams('favorited=bob'), 'alice')).toEqual({
+      limit: 10,
+      offset: 0,
+      favorited: 'alice',
+    });
+  });
 });

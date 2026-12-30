@@ -1,7 +1,7 @@
 import { redirect } from 'react-router';
 import type { ActionFunctionArgs, RouterContextProvider } from 'react-router';
 import { deleteArticle } from '~shared/api/generated/fetch/articles/articles';
-import { handleApiError } from '~shared/api/handleApiError';
+import { handleInlineActionError } from '~shared/api/handleApiError';
 
 export async function articleDeleteAction({ request, params }: ActionFunctionArgs<RouterContextProvider>) {
   if (!params?.slug) {
@@ -14,6 +14,8 @@ export async function articleDeleteAction({ request, params }: ActionFunctionArg
     await deleteArticle(slug, { signal: request.signal });
     return redirect('/');
   } catch (error) {
-    return handleApiError(error);
+    return handleInlineActionError(error);
   }
 }
+
+export type ArticleDeleteActionData = typeof articleDeleteAction;

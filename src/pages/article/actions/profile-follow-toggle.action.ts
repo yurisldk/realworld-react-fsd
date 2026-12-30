@@ -1,7 +1,7 @@
 import type { ActionFunctionArgs, RouterContextProvider } from 'react-router';
 import * as zod from 'zod/mini';
 import { followUserByUsername, unfollowUserByUsername } from '~shared/api/generated/fetch/profile/profile';
-import { handleApiError } from '~shared/api/handleApiError';
+import { handleInlineActionError } from '~shared/api/handleApiError';
 
 export async function profileFollowToggleAction({ request }: ActionFunctionArgs<RouterContextProvider>) {
   const formData = await request.formData();
@@ -15,16 +15,18 @@ export async function profileFollowToggleAction({ request }: ActionFunctionArgs<
   try {
     if (operation === 'unfollow') {
       await unfollowUserByUsername(validatedUsername.data, { signal: request.signal });
-      return new Response(null, { status: 204 });
+      return { ok: true as const };
     }
 
     if (operation === 'follow') {
       await followUserByUsername(validatedUsername.data, { signal: request.signal });
-      return new Response(null, { status: 204 });
+      return { ok: true as const };
     }
 
     return new Response('Invalid operation', { status: 400 });
   } catch (error) {
-    return handleApiError(error);
+    return handleInlineActionError(error);
   }
 }
+
+export type ProfileFollowToggleActionData = typeof profileFollowToggleAction;
