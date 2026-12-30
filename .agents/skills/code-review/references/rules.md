@@ -17,7 +17,7 @@ The source of truth is [agreement.md](../../references/agreement.md). This file 
 - `DATA-02` (2.4): list/filter/pagination state duplicated in component state instead of URL search params normalized via `zod/mini` and canonicalized in the loader.
 - `DATA-03` (2.5): mutation bypasses React Router actions/fetchers or duplicates optimistic state in `useState` instead of deriving it from `fetcher.formData`.
 - `API-01` (2.6, 2.7): route action sends unvalidated `formData` to the API, bypasses `validateSchema`/`ActionResult`, or swallows errors instead of routing through `handleApiError` (risking stale token/cache on 401).
-- `API-02` (3.1, 3.2): manual edit inside `src/shared/api/generated/**` or hand-rolled types/fetch wrappers duplicating OpenAPI-generated endpoints instead of updating `openapi.yaml` and running `yarn generate`.
+- `API-02` (3.1, 3.2): manual edit inside `src/shared/api/generated/**` or hand-rolled types/fetch wrappers duplicating OpenAPI-generated endpoints instead of updating `openapi.yaml` and running `yarn orval`.
 - `API-03` (3.3): ad-hoc `fetch(...)`, direct `localStorage` token access, or hardcoded API URLs outside `src/shared/api/auth-fetch.ts` and `auth-storage.ts`.
 
 ## React, UI & Accessibility

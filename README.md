@@ -96,7 +96,7 @@ Production builds enforce a `400 KiB` initial entrypoint budget (`0` warnings) b
 | `zod-vendor`                    | Schema validation (async)     |      21.2 KiB |       6.7 KiB |
 | Lazy route chunks               | Page modules loaded on demand |       ~68 KiB |       ~28 KiB |
 
-Run `yarn analyze` to inspect the interactive Webpack Bundle Analyzer treemap locally.
+Run `yarn build --env analyzer=true` to inspect the interactive Webpack Bundle Analyzer treemap locally.
 
 ## Testing
 
@@ -126,23 +126,16 @@ yarn validate
 
 ## Scripts
 
-| Script               | Description                                                             |
-| -------------------- | ----------------------------------------------------------------------- |
-| `yarn dev`           | Start Webpack Dev Server (`http://localhost:30401`)                     |
-| `yarn build`         | Build production bundle to `build/`                                     |
-| `yarn analyze`       | Build production bundle with interactive Bundle Analyzer                |
-| `yarn test`          | Run Jest unit and integration tests                                     |
-| `yarn test:coverage` | Run Jest tests with coverage report                                     |
-| `yarn test:e2e`      | Run Playwright smoke suite against a running backend                    |
-| `yarn typecheck`     | Run TypeScript type checking (`tsc --noEmit`)                           |
-| `yarn lint`          | Check ESLint rules across the repository (zero warnings)                |
-| `yarn lint:fix`      | Auto-fix ESLint issues across the repository                            |
-| `yarn lint:deps`     | Check FSD layer boundaries and cycles (`dependency-cruiser`)            |
-| `yarn format:check`  | Check Prettier formatting                                               |
-| `yarn format`        | Format repository with Prettier                                         |
-| `yarn validate`      | Run formatting, lint, dependency rules, typecheck, and tests            |
-| `yarn generate`      | Regenerate API client, Zod schemas, and MSW mocks from `openapi.yaml`   |
-| `yarn graph`         | Regenerate `docs/assets/dependency-graph.svg` (requires GraphViz `dot`) |
+| Script          | Description                                                                      |
+| --------------- | -------------------------------------------------------------------------------- |
+| `yarn dev`      | Start Webpack Dev Server (`http://localhost:30401`)                              |
+| `yarn build`    | Build production bundle (`--env analyzer=true` for Bundle Analyzer)              |
+| `yarn test`     | Run Jest unit and integration tests (`--coverage` for coverage report)           |
+| `yarn test:e2e` | Run Playwright smoke suite against a running backend                             |
+| `yarn lint`     | Check ESLint rules across the repository (`--fix` to auto-fix)                   |
+| `yarn validate` | Run Prettier check, ESLint, `dependency-cruiser`, TypeScript, and unit/int tests |
+
+Direct CLI tools when needed: `yarn orval` (regenerate API client/schemas from `openapi.yaml`), `yarn prettier --write .` (format repository).
 
 ## Docker & Deployment
 

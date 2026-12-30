@@ -10,7 +10,7 @@ Review changed code in `realworld-react-fsd` for correctness, architecture bound
 
 ## Mode and Scope
 
-Review only: do not edit files or run auto-fixing commands (`eslint --fix`, `prettier --write`, `yarn lint:fix`, `yarn format`) unless the user explicitly asks for fixes (see Fix mode).
+Review only: do not edit files or run auto-fixing commands (`eslint --fix`, `prettier --write`, `yarn lint --fix`) unless the user explicitly asks for fixes (see Fix mode).
 
 - Default scope: staged, unstaged, and relevant untracked files.
 - Branch or pull request: diff against its target branch (typically `master` or the PR base branch; ask if unclear).

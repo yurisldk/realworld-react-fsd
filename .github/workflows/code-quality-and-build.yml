@@ -23,19 +23,19 @@ jobs:
         run: yarn install --frozen-lockfile
 
       - name: Generate API artifacts
-        run: yarn generate
+        run: yarn orval
 
       - name: Check formatting
-        run: yarn format:check
+        run: yarn prettier --check . --ignore-path .gitignore
 
       - name: Lint
         run: yarn lint
 
       - name: Check architecture boundaries
-        run: yarn lint:deps
+        run: yarn depcruise src --output-type err-long
 
       - name: Typecheck
-        run: yarn typecheck
+        run: yarn tsc --noEmit
 
       - name: Test
         run: yarn test --ci --no-coverage

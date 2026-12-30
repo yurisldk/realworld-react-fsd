@@ -12,7 +12,7 @@ COPY public ./public
 ARG API_URL=http://localhost:30400/api
 ENV API_URL=${API_URL}
 
-RUN yarn generate
+RUN yarn orval
 RUN yarn build
 
 FROM nginx:alpine

@@ -4,7 +4,7 @@
 
 - Public open-source repository. Never commit secrets, personal data, or machine-local paths.
 - Default runtime values (`API_URL=http://localhost:30400/api`, dev port `30401`) are built into `webpack.config.js` and `Dockerfile`; optional local overrides go into a git-ignored `.env` (see `.env.example`). Never commit real credentials or secrets.
-- Generated API artifacts live in `src/shared/api/generated` (git-ignored). Never hand-edit generated files. Change `openapi.yaml` or `orval.config.ts` and run `yarn generate`.
+- Generated API artifacts live in `src/shared/api/generated` (git-ignored). Never hand-edit generated files. Change `openapi.yaml` or `orval.config.ts` and run `yarn orval`.
 - Commit only on explicit request. Never push without confirmation and never bypass git hooks with `--no-verify`.
 
 ## Architecture
@@ -26,8 +26,8 @@
 
 - Validate changed files (check-only Prettier, ESLint, `tsc`, `depcruise`, adjacent Jest tests):
   `.agents/skills/code-review/scripts/validate.sh [base-ref]`
-- Full quality check: `yarn validate` (`format:check`, `lint`, `lint:deps`, `typecheck`, `test --no-coverage`)
-- Regenerate API client and `zod/mini` schemas after `openapi.yaml` changes: `yarn generate`
+- Full quality check: `yarn validate` (Prettier check, ESLint, `depcruise`, `tsc --noEmit`, Jest)
+- Regenerate API client and `zod/mini` schemas after `openapi.yaml` changes: `yarn orval`
 - Run targeted tests: `yarn test --no-coverage <path>`
 - E2E smoke tests (Playwright, against running backend): `yarn test:e2e`
 - Production build: `yarn build`
