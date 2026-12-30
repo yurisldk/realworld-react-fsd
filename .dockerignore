@@ -6,7 +6,6 @@
 .vscode
 build
 coverage
-docs
 e2e
 node_modules
 src/shared/api/generated

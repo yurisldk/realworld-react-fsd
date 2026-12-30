@@ -27,7 +27,6 @@ module.exports = {
     '^~pages/(.*)$': '<rootDir>/src/pages/$1',
     '^~shared/(.*)$': '<rootDir>/src/shared/$1',
     '\\.module\\.css$': 'identity-obj-proxy',
-    '\\.svg$': '<rootDir>/src/shared/lib/test/__mocks__/svgMock.js',
   },
   testMatch: ['<rootDir>/src/**/*.{spec,test}.{ts,tsx,js,jsx}'],
   collectCoverageFrom: [
