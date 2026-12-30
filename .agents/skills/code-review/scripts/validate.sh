@@ -51,6 +51,8 @@ files=("${unique_files[@]}")
 src_ts=()
 any_ts=0
 need_depcruise=0
+need_full_eslint=0
+need_full_jest=0
 src_related=()
 
 for f in "${files[@]}"; do
@@ -71,6 +73,12 @@ for f in "${files[@]}"; do
     .dependency-cruiser.js|tsconfig.json)
       need_depcruise=1
       any_ts=1
+      ;;
+    eslint.config.js)
+      need_full_eslint=1
+      ;;
+    jest.config.js)
+      need_full_jest=1
       ;;
   esac
 done
@@ -120,10 +128,12 @@ else
   skip prettier "no formattable files changed"
 fi
 
-if [ ${#src_ts[@]} -gt 0 ]; then
-  run eslint ./node_modules/.bin/eslint --report-unused-disable-directives "${src_ts[@]}"
+if [ "$need_full_eslint" -eq 1 ]; then
+  run eslint ./node_modules/.bin/eslint src --max-warnings 0 --report-unused-disable-directives
+elif [ ${#src_ts[@]} -gt 0 ]; then
+  run eslint ./node_modules/.bin/eslint --max-warnings 0 --report-unused-disable-directives "${src_ts[@]}"
 else
-  skip eslint "no src TS/TSX files changed"
+  skip eslint "no src TS/TSX or eslint config files changed"
 fi
 
 if [ "$any_ts" -eq 1 ]; then
@@ -138,10 +148,12 @@ else
   skip depcruise "no src or dependency-cruiser files changed"
 fi
 
-if [ ${#src_related[@]} -gt 0 ]; then
+if [ "$need_full_jest" -eq 1 ]; then
+  run jest ./node_modules/.bin/jest --no-coverage
+elif [ ${#src_related[@]} -gt 0 ]; then
   run jest ./node_modules/.bin/jest --no-coverage --findRelatedTests --passWithNoTests "${src_related[@]}"
 else
-  skip jest "no src files changed"
+  skip jest "no src or jest config files changed"
 fi
 
 echo

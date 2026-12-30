@@ -26,7 +26,8 @@
 
 - Validate changed files (check-only Prettier, ESLint, `tsc`, `depcruise`, adjacent Jest tests):
   `.agents/skills/code-review/scripts/validate.sh [base-ref]`
-- Regenerate API client and Zod schemas after `openapi.yaml` changes: `yarn generate`
+- Full quality check: `yarn check` (`format:check`, `lint`, `lint:deps`, `typecheck`, `test --no-coverage`)
+- Regenerate API client and `zod/mini` schemas after `openapi.yaml` changes: `yarn generate`
 - Run targeted tests: `yarn test --no-coverage <path>`
 - Production build: `yarn build:prod`
 - Never weaken checks (`@ts-ignore`, `eslint-disable`, skipped tests) to force a pass. Report only commands actually run and observed results.

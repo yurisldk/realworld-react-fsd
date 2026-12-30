@@ -35,7 +35,7 @@ src/pages/<page>/
 
 ## 3. Generated API Layer
 
-- 3.1 `openapi.yaml` is the source of truth for API types, fetch functions, query options, Zod schemas, and MSW handlers.
+- 3.1 `openapi.yaml` is the source of truth for API types, fetch functions, query options, `zod/mini` schemas, and MSW handlers generated via Orval.
 - 3.2 Never edit files inside `src/shared/api/generated/**` manually; regenerate with `yarn generate`.
 - 3.3 Keep transport concerns (base URL normalization from `__API_URL__`, `Authorization: Token <jwt>` header injection, body parsing, `ApiTransportError` creation) centralized in `src/shared/api/auth-fetch.ts`.
 

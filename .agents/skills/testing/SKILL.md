@@ -12,8 +12,8 @@ Write focused, independent tests whose setup and assertions explain the behavior
 - Read the module under test before choosing scenarios.
 - Do not rewrite, relocate, or normalize unrelated existing tests merely to match style.
 - Do not change production APIs, dependencies, or global Jest config solely to make a test easier. Explain first if a testability change is genuinely needed.
-- Observed project baseline: React 19, TypeScript, Jest 29 (`@jest/globals`), `jest-environment-jsdom`, `@testing-library/react` 16, `@testing-library/user-event` 14, `@testing-library/jest-dom` 6, React Router 7, TanStack Query 5, MSW 2. Recheck `package.json` if dependencies change.
-- Global test setup in `src/shared/lib/test/setup.ts` loads `@testing-library/jest-dom/jest-globals` and runs `jest.clearAllMocks()` and `cleanup()` in `afterEach`.
+- Observed project baseline: React 19, TypeScript 5.9 (`strict: true`), Jest 29 (`@jest/globals`), `jest-fixed-jsdom`, `@testing-library/react` 16, `@testing-library/user-event` 14, `@testing-library/jest-dom` 6, React Router 7, TanStack Query 5, MSW 2 (`src/shared/lib/test/msw-server.ts`). Recheck `package.json` if dependencies change.
+- Global test setup in `src/shared/lib/test/setup.ts` loads `@testing-library/jest-dom/jest-globals`, bridges `HTMLFormElement` for `FormData` under `jest-fixed-jsdom` so React Router `<Form>` works in Jest, and runs `jest.clearAllMocks()` and `cleanup()` in `afterEach`.
 
 ## Choose the Boundary
 
