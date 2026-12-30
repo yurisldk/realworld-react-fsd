@@ -19,7 +19,7 @@ export const loadUserMiddleware: MiddlewareFunction = async ({ request, context 
 
   try {
     const data = await queryClient
-      .ensureQueryData(
+      .query(
         getGetCurrentUserQueryOptions({
           query: {
             staleTime: 60 * 1000,

@@ -12,7 +12,7 @@ Suggest one Conventional Commit title for the current changes. This skill is rea
 - One line: `<type>(<optional-scope>): <summary>` or `<type>: <summary>`, at most 72 characters total.
 - Allowed types: `feat`, `fix`, `refactor`, `perf`, `test`, `docs`, `build`, `ci`, `chore`, `style`, `revert`.
 - English only, lowercase start after `: `, imperative mood (completes "If applied, this commit will ...": `add`, `fix`, `remove`, not `added`, `fixes`, `removing`).
-- No trailing period, no double spaces, no `Co-Authored-By` trailers or AI mentions.
+- No trailing period, no double spaces.
 - Be specific: describe what the change does (`fix(home): normalize empty tag query param`), not generic labels (`fix bug`, `update`, `cleanup`).
 
 ## Steps

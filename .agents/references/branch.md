@@ -8,7 +8,6 @@ Open-source Git workflow for `realworld-react-fsd`.
 - Never bypass git hooks (`--no-verify`). A failing `pre-commit` (`lint-staged`) or `pre-push` (`jest`) hook must be fixed, not skipped.
 - Keep commits atomic and scoped to one coherent change. Do not mix unrelated refactors, formatting churn, or dependency upgrades into a feature or bug-fix commit.
 - Use Conventional Commits validated with `.agents/skills/commit-title/scripts/check_title.sh` (see `.agents/skills/commit-title/SKILL.md`).
-- Keep commit messages and PR descriptions clean: no `Co-Authored-By` trailers or AI tool mentions.
 
 ## Before Opening or Updating a PR
 

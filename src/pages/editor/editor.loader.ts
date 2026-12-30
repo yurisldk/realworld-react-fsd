@@ -13,7 +13,7 @@ export async function editorPageLoader({ request, params, context }: LoaderFunct
   const userData = context.get(userContext);
 
   const articlePromise = queryClient
-    .fetchQuery(getGetArticleQueryOptions(slug, { request: { signal: request.signal } }))
+    .query(getGetArticleQueryOptions(slug, { request: { signal: request.signal } }))
     .then((response) => {
       const currentUsername = userData?.user?.username;
       if (currentUsername && response.data.article.author.username !== currentUsername) {

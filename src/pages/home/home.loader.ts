@@ -29,14 +29,14 @@ export async function homePageLoader({ request, context }: LoaderFunctionArgs<Ro
   const navigation = getHomeNavigation(normalizedSearchParams);
 
   const tagsPromise = queryClient
-    .fetchQuery(getGetTagsQueryOptions({ request: { signal: request.signal } }))
+    .query(getGetTagsQueryOptions({ request: { signal: request.signal } }))
     .then((response) => response.data)
     .catch(clearSessionOnUnauthorized);
 
   let articlesPromise;
   if (normalizedSearchParams.feed === 'personal') {
     articlesPromise = queryClient
-      .fetchQuery(
+      .query(
         getGetArticlesFeedQueryOptions(
           { limit: normalizedSearchParams.limit, offset: normalizedSearchParams.offset },
           { request: { signal: request.signal } },
@@ -46,7 +46,7 @@ export async function homePageLoader({ request, context }: LoaderFunctionArgs<Ro
       .catch(clearSessionOnUnauthorized);
   } else {
     articlesPromise = queryClient
-      .fetchQuery(getGetArticlesQueryOptions(normalizedSearchParams, { request: { signal: request.signal } }))
+      .query(getGetArticlesQueryOptions(normalizedSearchParams, { request: { signal: request.signal } }))
       .then((response) => response.data)
       .catch(clearSessionOnUnauthorized);
   }

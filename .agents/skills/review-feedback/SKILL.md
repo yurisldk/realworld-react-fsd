@@ -35,7 +35,7 @@ Write the triage report in the user's language; draft PR replies in English (mat
 > Reply: concise polite reply ready to paste into the PR thread.
 ```
 
-Keep replies to one or two sentences, with no mention of AI. For `Fix`, state what will change. Add a `Rule candidates` section at the end only when repeated uncodified preferences appear.
+Keep replies to one or two sentences. For `Fix`, state what will change. Add a `Rule candidates` section at the end only when repeated uncodified preferences appear.
 
 Stop and wait for the user to confirm or adjust verdicts before editing code.
 

@@ -13,12 +13,12 @@ export async function articlePageLoader({ request, params, context }: LoaderFunc
   const { slug } = params;
 
   const articlePromise = queryClient
-    .fetchQuery(getGetArticleQueryOptions(slug, { request: { signal: request.signal } }))
+    .query(getGetArticleQueryOptions(slug, { request: { signal: request.signal } }))
     .then((response) => response.data)
     .catch(clearSessionOnUnauthorized);
 
   const commentsPromise = queryClient
-    .fetchQuery(getGetArticleCommentsQueryOptions(slug, { request: { signal: request.signal } }))
+    .query(getGetArticleCommentsQueryOptions(slug, { request: { signal: request.signal } }))
     .then((response) => response.data)
     .catch(clearSessionOnUnauthorized);
 

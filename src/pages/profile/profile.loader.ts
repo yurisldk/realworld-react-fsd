@@ -24,12 +24,12 @@ export async function profilePageLoader({ request, params, context }: LoaderFunc
 
   const navigation = getProfileNavigation(normalizedSearchParams);
   const profilePromise = queryClient
-    .fetchQuery(getGetProfileByUsernameQueryOptions(params.username, { request: { signal: request.signal } }))
+    .query(getGetProfileByUsernameQueryOptions(params.username, { request: { signal: request.signal } }))
     .then((response) => response.data)
     .catch(clearSessionOnUnauthorized);
 
   const articlesPromise = queryClient
-    .fetchQuery(getGetArticlesQueryOptions(normalizedSearchParams, { request: { signal: request.signal } }))
+    .query(getGetArticlesQueryOptions(normalizedSearchParams, { request: { signal: request.signal } }))
     .then((response) => response.data)
     .catch(clearSessionOnUnauthorized);
 

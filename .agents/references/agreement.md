@@ -27,7 +27,7 @@ src/pages/<page>/
 
 - 2.1 Define root composition in `src/app/browser-router.tsx` and expose each page as a `RouteObject` (`satisfies RouteObject`) with `lazy` loading for components, loaders, and actions.
 - 2.2 Handle authentication via React Router middleware and context (`loadUserMiddleware`, `requireAuthMiddleware`, `redirectIfAuthenticatedMiddleware`, `userContext`) rather than ad-hoc redirects inside components.
-- 2.3 In loaders, pass `request.signal` to API calls and return unawaited `queryClient.fetchQuery(...)` promises for deferred page content consumed by `<Suspense>`, `<Await>`, and `<AsyncErrorCard>`.
+- 2.3 In loaders, pass `request.signal` to API calls and return unawaited `queryClient.query(...)` promises for deferred page content consumed by `<Suspense>`, `<Await>`, and `<AsyncErrorCard>`.
 - 2.4 Keep list/filter/pagination state in URL search params. Parse and sanitize with `zod/mini` + `zod.catch(...)`, and canonicalize invalid/missing query strings with `throw replace(...)` in the loader.
 - 2.5 Implement mutations as React Router actions (or child resource routes for inline actions like favorite/follow/comments). Drive optimistic UI from keyed `useFetcher({ key })` and `fetcher.formData`, not duplicated local state.
 - 2.6 Validate `formData` in actions with `validateSchema(...)` before calling API endpoints. Return `ActionResult<T>` (`{ ok: true, ... }` or `{ ok: false, errors }`) or a `Response` / `redirect(...)`.
