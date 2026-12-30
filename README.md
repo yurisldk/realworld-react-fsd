@@ -80,3 +80,7 @@ Multi-arch (`linux/amd64`, `linux/arm64`) release images are published to GitHub
 ```bash
 docker pull ghcr.io/yurisldk/realworld:latest
 ```
+
+## Contributing
+
+Pull requests are welcome, including AI-assisted ones. See [CONTRIBUTING.md](CONTRIBUTING.md) for workflow details and [AGENTS.md](AGENTS.md) for repository conventions.

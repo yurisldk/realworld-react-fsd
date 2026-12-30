@@ -1,5 +1,22 @@
 {
   "name": "realworld-react-fsd",
+  "description": "RealWorld Conduit frontend built with React 19, TypeScript, React Router 7, TanStack Query 5, and Zod 4 in a page-scoped Feature-Sliced Design (FSD) architecture",
+  "keywords": [
+    "realworld",
+    "conduit",
+    "react",
+    "react-19",
+    "typescript",
+    "feature-sliced-design",
+    "fsd",
+    "react-router",
+    "tanstack-query",
+    "zod",
+    "orval",
+    "webpack",
+    "playwright",
+    "msw"
+  ],
   "author": "yurisldk <soldatenko.yuri@gmail.com>",
   "repository": "https://github.com/yurisldk/realworld-react-fsd",
   "version": "2.1.0",
