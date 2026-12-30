@@ -26,8 +26,8 @@ docker run --rm -p 30401:80 ghcr.io/yurisldk/realworld:latest
 
 **Run against a local backend:** start [node-express-realworld-example-app](https://github.com/yurisldk/node-express-realworld-example-app) on port `30400` instead of `docker compose up -d`.
 
-**Demo accounts** (seeded automatically when DB is empty; password for all: `test-password`):
-`maxuser@example.com`, `noimageuser@example.com`, `nobiouser@example.com`, `minuser@example.com`.
+**Demo accounts** (seeded automatically when DB is empty; password for all: `demo1234`):
+`demo@example.com`, `alice@example.com`, `bob@example.com`.
 
 **Environment overrides:** copy `.env.example` to `.env` to change `API_URL` or `PORT`.
 

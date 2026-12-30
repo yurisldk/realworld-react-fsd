@@ -1,26 +1,32 @@
 import { expect, test } from '@playwright/test';
-import { E2E_API_URL, resetDb, seedDb, trackRuntimeErrors } from './support/backend';
+import { createArticleApi, registerUserApi, resetDb, trackRuntimeErrors } from './support/backend';
 
 test.describe('RealWorld E2E Smoke Suite', () => {
   test('1. deep-link SPA reload and 404 routing', async ({ page, request }) => {
-    await seedDb(request);
+    await resetDb(request);
     const { pageErrors, consoleErrors } = trackRuntimeErrors(page);
 
-    const articlesRes = await request.get(`${E2E_API_URL}/articles`);
-    const { articles } = (await articlesRes.json()) as {
-      articles: Array<{ slug: string; title: string }>;
-    };
-    const targetArticle = articles[0];
+    const author = await registerUserApi(request, {
+      username: 'e2e_deep_author',
+      email: 'e2e_deep_author@example.com',
+      password: 'password123',
+    });
+    const targetArticle = await createArticleApi(request, author.token, {
+      title: 'Deep Link Article',
+      description: 'Testing direct navigation and reloads',
+      body: 'Deep link content body.',
+      tagList: ['routing'],
+    });
 
     await page.goto(`/article/${targetArticle.slug}`);
     await expect(page.getByRole('heading', { name: targetArticle.title })).toBeVisible();
     await page.reload();
     await expect(page.getByRole('heading', { name: targetArticle.title })).toBeVisible();
 
-    await page.goto('/profile/max_user');
-    await expect(page.getByRole('heading', { name: 'max_user' })).toBeVisible();
+    await page.goto(`/profile/${author.username}`);
+    await expect(page.getByRole('heading', { name: author.username })).toBeVisible();
     await page.reload();
-    await expect(page.getByRole('heading', { name: 'max_user' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: author.username })).toBeVisible();
 
     await page.goto('/nonexistent-route');
     await expect(page).toHaveURL(/\/404$/);
@@ -136,8 +142,20 @@ test.describe('RealWorld E2E Smoke Suite', () => {
     page,
     request,
   }) => {
-    await seedDb(request);
+    await resetDb(request);
     const { pageErrors, consoleErrors } = trackRuntimeErrors(page);
+
+    const author = await registerUserApi(request, {
+      username: 'e2e_feed_author',
+      email: 'e2e_feed_author@example.com',
+      password: 'password123',
+    });
+    const article = await createArticleApi(request, author.token, {
+      title: 'Followed Author Article',
+      description: 'Appears in personal feed',
+      body: 'Personal feed article body.',
+      tagList: ['feed'],
+    });
 
     await page.goto('/register');
     await page.getByPlaceholder('Username').fill('e2e_reader');
@@ -146,7 +164,7 @@ test.describe('RealWorld E2E Smoke Suite', () => {
     await page.getByRole('button', { name: 'Sign up' }).click();
     await expect(page).toHaveURL(/\/settings$/);
 
-    await page.goto('/profile/max_user');
+    await page.goto(`/profile/${author.username}`);
     await page.getByRole('button', { name: 'Follow user' }).click();
     await expect(page.getByRole('button', { name: 'Unfollow user' })).toBeVisible();
 
@@ -157,17 +175,17 @@ test.describe('RealWorld E2E Smoke Suite', () => {
     await page.getByRole('link', { name: 'Your Feed' }).click();
     const firstPreview = page.locator('[data-test="article-preview"]').first();
     await expect(firstPreview).toBeVisible();
-    const articleTitle = (await firstPreview.locator('h1').textContent()) ?? '';
+    await expect(firstPreview.getByRole('heading', { name: article.title })).toBeVisible();
 
     await firstPreview.getByRole('button', { name: 'Favorite article' }).click();
     await expect(firstPreview.getByRole('button', { name: 'Unfavorite article' })).toBeVisible();
 
     await page.goto('/profile/e2e_reader');
     await page.getByRole('link', { name: 'Favorited Articles' }).click();
-    await expect(page.getByRole('heading', { name: articleTitle })).toBeVisible();
+    await expect(page.getByRole('heading', { name: article.title })).toBeVisible();
 
     await page.reload();
-    await expect(page.getByRole('heading', { name: articleTitle })).toBeVisible();
+    await expect(page.getByRole('heading', { name: article.title })).toBeVisible();
 
     await page.getByRole('button', { name: 'Unfavorite article' }).first().click();
     await expect(page.getByText('No articles are here... yet.')).toBeVisible();
@@ -177,8 +195,19 @@ test.describe('RealWorld E2E Smoke Suite', () => {
   });
 
   test('5. comments create, reload persistence, and delete', async ({ page, request }) => {
-    await seedDb(request);
+    await resetDb(request);
     const { pageErrors, consoleErrors } = trackRuntimeErrors(page);
+
+    const author = await registerUserApi(request, {
+      username: 'e2e_post_author',
+      email: 'e2e_post_author@example.com',
+      password: 'password123',
+    });
+    await createArticleApi(request, author.token, {
+      title: 'Commentable Article',
+      description: 'Open for comments',
+      body: 'Article waiting for comments.',
+    });
 
     await page.goto('/register');
     await page.getByPlaceholder('Username').fill('e2e_commenter');
@@ -212,8 +241,19 @@ test.describe('RealWorld E2E Smoke Suite', () => {
   });
 
   test('6. guest access control and expired-token recovery', async ({ page, request }) => {
-    await seedDb(request);
+    await resetDb(request);
     const { pageErrors } = trackRuntimeErrors(page);
+
+    const author = await registerUserApi(request, {
+      username: 'e2e_guest_author',
+      email: 'e2e_guest_author@example.com',
+      password: 'password123',
+    });
+    await createArticleApi(request, author.token, {
+      title: 'Guest Feed Article',
+      description: 'Visible to guests',
+      body: 'Guest-readable content.',
+    });
 
     await page.goto('/settings');
     await expect(page).toHaveURL(/\/login$/);

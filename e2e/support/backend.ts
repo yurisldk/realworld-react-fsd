@@ -12,13 +12,38 @@ export async function resetDb(request: APIRequestContext) {
   }
 }
 
-export async function seedDb(request: APIRequestContext) {
-  const response = await request.post(`${E2E_API_URL}/test-utils/seed-db`, {
-    headers: { Authorization: `Bearer ${TEST_UTILS_TOKEN}` },
+export async function registerUserApi(
+  request: APIRequestContext,
+  user: { username: string; email: string; password: string; bio?: string; image?: string },
+) {
+  const response = await request.post(`${E2E_API_URL}/users`, {
+    data: { user },
   });
   if (!response.ok()) {
-    throw new Error(`seed-db failed (${response.status()}): ${await response.text()}`);
+    throw new Error(`registerUserApi failed (${response.status()}): ${await response.text()}`);
   }
+  const body = (await response.json()) as {
+    user: { username: string; email: string; token: string; bio: string | null; image: string | null };
+  };
+  return body.user;
+}
+
+export async function createArticleApi(
+  request: APIRequestContext,
+  token: string,
+  article: { title: string; description: string; body: string; tagList?: string[] },
+) {
+  const response = await request.post(`${E2E_API_URL}/articles`, {
+    headers: { Authorization: `Token ${token}` },
+    data: { article },
+  });
+  if (!response.ok()) {
+    throw new Error(`createArticleApi failed (${response.status()}): ${await response.text()}`);
+  }
+  const body = (await response.json()) as {
+    article: { slug: string; title: string; description: string; body: string; tagList: string[] };
+  };
+  return body.article;
 }
 
 export function trackRuntimeErrors(page: Page) {
