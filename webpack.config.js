@@ -8,7 +8,10 @@ const MiniCssExtractPlugin = require('mini-css-extract-plugin');
 const { ProgressPlugin, DefinePlugin } = require('webpack');
 const { BundleAnalyzerPlugin } = require('webpack-bundle-analyzer');
 
-dotenv.config({ path: `.env.${process.env.NODE_ENV}` });
+dotenv.config();
+
+const API_URL = process.env.API_URL || 'http://localhost:30400/api';
+const PORT = Number(process.env.PORT || 30401);
 
 /**
  * @see https://webpack.js.org/configuration/
@@ -27,7 +30,7 @@ module.exports = (env) => {
     }),
     new DefinePlugin({
       __NODE_ENV__: JSON.stringify(process.env.NODE_ENV),
-      __API_URL__: JSON.stringify(process.env.API_URL),
+      __API_URL__: JSON.stringify(API_URL),
     }),
   ];
 
@@ -63,7 +66,7 @@ module.exports = (env) => {
   let devServer;
   if (isDev) {
     devServer = {
-      port: process.env.PORT,
+      port: PORT,
       historyApiFallback: true,
       hot: true,
       devMiddleware: { writeToDisk: true },

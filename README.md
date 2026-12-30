@@ -81,21 +81,29 @@ The codebase uses a page-scoped structure rather than a full multi-layer FSD tre
 - `yarn lint:deps` — checks architectural layer boundaries and cycles with `dependency-cruiser`.
 - `yarn format:check` — checks Prettier formatting without writing files.
 - `yarn prettier` — formats the repository with Prettier.
-- `yarn check` — runs formatting, lint, dependency rules, typecheck, and tests.
+- `yarn validate` — runs formatting, lint, dependency rules, typecheck, and tests.
 - `yarn graph` — generates a dependency graph preview for `src`.[^1]
 - `yarn generate` — regenerates API artifacts from the OpenAPI schema.
 - `yarn format:generated` — formats generated API files.
 - `yarn prepare` — installs Husky hooks.
 
-## Run
+## Quick Start
 
-Install dependencies:
+Requires Node.js, Yarn, and Docker with Docker Compose (for macOS, either [Docker Desktop](https://www.docker.com/products/docker-desktop/) or the lightweight open-source [Colima](https://github.com/abiosoft/colima) runtime via Homebrew).
+
+1. Install dependencies (automatically generates the API client from `openapi.yaml`):
 
 ```bash
 yarn install
 ```
 
-Run locally:
+2. Start the backend API and PostgreSQL (no need to clone the backend repository):
+
+```bash
+docker compose up -d
+```
+
+3. Start the frontend dev server:
 
 ```bash
 yarn start
@@ -103,6 +111,16 @@ yarn start
 
 - Frontend: `http://localhost:30401`
 - Backend API: `http://localhost:30400/api`
+- Optional: copy `.env.example` to `.env` only if you want to override `API_URL` or `PORT`.
+- Demo accounts (when seeded, password for all: `test-password`): `maxuser@example.com`, `noimageuser@example.com`, `nobiouser@example.com`, `minuser@example.com`.
+
+Stop the backend containers:
+
+```bash
+docker compose down
+```
+
+If you develop the backend locally instead, see [node-express-realworld-example-app](https://github.com/yurisldk/node-express-realworld-example-app).
 
 [^1]:
     This assumes the GraphViz `dot` command is available - on most linux and
@@ -110,31 +128,12 @@ yarn start
     [GraphViz' download page](https://www.graphviz.org/download/) for instructions
     on how to get it on your machine.
 
-## Docker Compose
-
-Start locally with Docker:
-
-```bash
-docker compose --env-file .env.compose up -d --build
-```
-
-- Frontend: <http://localhost:30401>
-- Backend API is expected separately at <http://localhost:30400>
-
-For backend integration, see [node-express-realworld-example-app](https://github.com/yurisldk/node-express-realworld-example-app).
-
-Stop:
-
-```bash
-docker compose --env-file .env.compose down
-```
-
 ## Deployment
 
-Build image:
+Build image (defaults `API_URL` to `http://localhost:30400/api`):
 
 ```bash
-docker build --build-arg API_URL=http://localhost:30400/api -t realworld-frontend .
+docker build -t realworld-frontend .
 ```
 
 Released images are published to GitHub Container Registry:

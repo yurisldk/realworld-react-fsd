@@ -1,0 +1,12 @@
+.agents
+.claude
+.git
+.github
+.husky
+.vscode
+build
+coverage
+node_modules
+src/shared/api/generated
+.env
+.DS_Store

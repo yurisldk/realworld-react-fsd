@@ -3,13 +3,13 @@ FROM node:22-alpine AS builder
 WORKDIR /app
 
 COPY package.json yarn.lock ./
-RUN yarn install --frozen-lockfile
+RUN yarn install --frozen-lockfile --ignore-scripts
 
 COPY tsconfig.json webpack.config.js openapi.yaml orval.config.ts ./
 COPY src ./src
 COPY public ./public
 
-ARG API_URL
+ARG API_URL=http://localhost:30400/api
 ENV API_URL=${API_URL}
 
 RUN yarn generate

@@ -19,10 +19,11 @@
     "lint:deps": "depcruise src --output-type err-long",
     "format:check": "prettier --check . --ignore-path .gitignore",
     "prettier": "prettier --write . --ignore-path .gitignore",
-    "check": "yarn format:check && yarn lint && yarn lint:deps && yarn typecheck && yarn test --no-coverage",
+    "validate": "yarn format:check && yarn lint && yarn lint:deps && yarn typecheck && yarn test --no-coverage",
     "graph": "depcruise src --output-type dot | dot -T svg > dependency-graph-preview.svg",
     "generate": "orval",
     "format:generated": "prettier --write src/shared/api/generated",
+    "postinstall": "node -e \"const fs=require('fs'),cp=require('child_process');if(fs.existsSync('orval.config.ts'))cp.execSync('orval',{stdio:'inherit'})\"",
     "prepare": "husky"
   },
   "dependencies": {

@@ -167,6 +167,9 @@ build
 # SvelteKit build / generate output
 .svelte-kit
 
+# Local env overrides
+.env
+
 # Generated API artifacts
 src/shared/api/generated
 
