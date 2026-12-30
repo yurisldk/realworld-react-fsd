@@ -1,5 +1,25 @@
 # Versions
 
+## 2.2.0 (2026-12-31)
+
+### 🚀 Features
+
+- Added Playwright E2E smoke suite (`yarn test:e2e`) covering critical user flows with API data factories
+- Added behavioral Jest + Testing Library + MSW 2 tests across pages, auth middleware, and shared utilities
+- Simplified local onboarding (`docker compose up -d`, built-in dev/Docker defaults, `.env.example`) and added multi-arch (`linux/amd64`, `linux/arm64`) Docker builds with draft GitHub releases
+- Added `AGENTS.md` + `.agents/` skills, `CONTRIBUTING.md`, `SECURITY.md`, `CODE_OF_CONDUCT.md`, GitHub issue/PR templates, and `commitlint` + broadened `lint-staged` hooks
+
+### ⚡ Performance
+
+- Moved `zod` vendor code into async chunks to keep the main entrypoint under the Webpack performance budget
+- Removed unused media assets, SVG loader config, and legacy v1 leftovers
+
+### 🐛 Bug Fixes
+
+- Aligned `GenericErrorModel` and `403` responses in `openapi.yaml` with the standardized backend error contract
+- Hardened forms, error recovery, mutation handling, and `auth-fetch` URL port handling
+- Migrated deprecated TanStack Query `ensureQueryData` / `fetchQuery` calls to `queryClient.query` and enforced LF line endings with Windows-safe Jest config
+
 ## 2.1.0 (2026-05-25)
 
 ### 🚀 Features
