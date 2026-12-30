@@ -198,10 +198,10 @@ module.exports = (env) => {
             priority: 40,
             enforce: true,
           },
-          commonVendor: {
-            test: /[\\/]node_modules[\\/](zod|react-icons)[\\/]/,
-            name: 'common-vendor',
-            chunks: 'all',
+          zodVendor: {
+            test: /[\\/]node_modules[\\/]zod[\\/]/,
+            name: 'zod-vendor',
+            chunks: 'async',
             priority: 30,
             enforce: true,
           },

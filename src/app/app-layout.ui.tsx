@@ -1,6 +1,6 @@
 import { IoCreateOutline, IoSettingsSharp } from 'react-icons/io5';
 import { useLoaderData, Outlet, NavLink } from 'react-router';
-import { UserResponse } from '~shared/api/generated/schemas/userResponse.zod';
+import type { UserResponse } from '~shared/api/generated/schemas/userResponse.zod';
 import { GlobalProgressBar } from '~shared/ui/global-progress-bar/global-progress-bar.ui';
 import { AppLoaderData } from './app.loader';
 
