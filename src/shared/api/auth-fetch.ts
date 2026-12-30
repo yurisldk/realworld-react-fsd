@@ -63,7 +63,8 @@ export async function apiFetch<T>(url: string, options: RequestInit = {}) {
   const apiUrl = new URL(__API_URL__);
 
   requestUrl.protocol = apiUrl.protocol;
-  requestUrl.host = apiUrl.host;
+  requestUrl.hostname = apiUrl.hostname;
+  requestUrl.port = apiUrl.port;
 
   const response = await fetch(requestUrl.toString(), {
     ...options,
