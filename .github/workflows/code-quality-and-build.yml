@@ -25,5 +25,20 @@ jobs:
       - name: Generate API artifacts
         run: yarn generate
 
+      - name: Check formatting
+        run: yarn format:check
+
+      - name: Lint
+        run: yarn lint
+
+      - name: Check architecture boundaries
+        run: yarn lint:deps
+
+      - name: Typecheck
+        run: yarn typecheck
+
+      - name: Test
+        run: yarn test --ci --no-coverage
+
       - name: Build production bundle
         run: yarn build:prod

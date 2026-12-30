@@ -8,6 +8,27 @@ module.exports = {
       from: {},
       to: { circular: true },
     },
+    {
+      name: 'shared-is-lowest-layer',
+      comment: 'src/shared must not depend on src/pages or src/app',
+      severity: 'error',
+      from: { path: '^src/shared/' },
+      to: { path: '^src/(pages|app)/' },
+    },
+    {
+      name: 'pages-do-not-import-app',
+      comment: 'src/app composes pages, not the other way around',
+      severity: 'error',
+      from: { path: '^src/pages/' },
+      to: { path: '^src/app/' },
+    },
+    {
+      name: 'pages-are-isolated',
+      comment: 'A page slice must not import another page slice; promote shared code to src/shared',
+      severity: 'error',
+      from: { path: '^src/pages/([^/]+)/' },
+      to: { path: '^src/pages/', pathNot: '^src/pages/$1/' },
+    },
   ],
 
   options: {
@@ -17,9 +38,9 @@ module.exports = {
       path: [
         'node_modules',
 
-        '\\.test\\.ts$',
-        '\\.spec\\.ts$',
-        '\\.stories\\.ts$',
+        '\\.test\\.tsx?$',
+        '\\.spec\\.tsx?$',
+        '\\.stories\\.tsx?$',
 
         '\\.module\\.css$',
         '\\.msw\\.ts$',

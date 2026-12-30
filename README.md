@@ -23,7 +23,6 @@ This project is an educational and demonstration Medium-clone built with the Fea
 - **MSW**
 - **ESLint**
 - **Prettier**
-- **Sass**
 - **Orval**
 
 ## Project Structure
@@ -57,7 +56,7 @@ The codebase uses a page-scoped structure rather than a full multi-layer FSD tre
 
 - Webpack Dev Server is used for local development.
 - Husky hooks are configured for pre-commit and pre-push checks.
-- Generated API code is produced from OpenAPI through Orval and then normalized with a local Zod conversion step.
+- Generated API code is produced from OpenAPI through Orval (with native `zod/mini` v4 schemas).
 - Root `Dockerfile` and `nginx.conf` are used for the containerized frontend build.
 
 ### Dependency Graph
@@ -75,11 +74,16 @@ The codebase uses a page-scoped structure rather than a full multi-layer FSD tre
 - `yarn build:prod` — builds the production bundle.
 - `yarn analyze:prod` — builds the production bundle with bundle analyzer enabled.
 - `yarn test` — runs Jest tests.
+- `yarn test:coverage` — runs Jest tests with coverage report.
+- `yarn typecheck` — runs TypeScript type checking (`tsc --noEmit`).
+- `yarn lint` — checks ESLint rules under `src` with zero warnings allowed.
 - `yarn eslint` — lints and auto-fixes files under `src`.
+- `yarn lint:deps` — checks architectural layer boundaries and cycles with `dependency-cruiser`.
+- `yarn format:check` — checks Prettier formatting without writing files.
 - `yarn prettier` — formats the repository with Prettier.
+- `yarn check` — runs formatting, lint, dependency rules, typecheck, and tests.
 - `yarn graph` — generates a dependency graph preview for `src`.[^1]
 - `yarn generate` — regenerates API artifacts from the OpenAPI schema.
-- `yarn zod:mini` — post-processes generated Zod artifacts.
 - `yarn format:generated` — formats generated API files.
 - `yarn prepare` — installs Husky hooks.
 
