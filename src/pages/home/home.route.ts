@@ -17,9 +17,8 @@ export const homeRoute = {
       path: homePaths.favoriteToggle,
       middleware: [requireAuthMiddleware],
       lazy: async () => {
-        const { articleFavoriteToggleAction: action } = await import(
-          '~pages/home/actions/article-favorite-toggle.action'
-        );
+        const { articleFavoriteToggleAction: action } =
+          await import('~pages/home/actions/article-favorite-toggle.action');
         return { action };
       },
     },

@@ -112,7 +112,7 @@ module.exports = (env) => {
           ],
         },
         {
-          test: /\.module\.(css|scss)$/i,
+          test: /\.module\.css$/i,
           use: [
             isDev ? 'style-loader' : MiniCssExtractPlugin.loader,
             {
@@ -123,7 +123,6 @@ module.exports = (env) => {
                 },
               },
             },
-            'sass-loader',
           ],
         },
         {
@@ -157,9 +156,6 @@ module.exports = (env) => {
       alias: {
         '~app/*': path.resolve(__dirname, 'src', 'app/*'),
         '~pages/*': path.resolve(__dirname, 'src', 'pages/*'),
-        '~widgets/*': path.resolve(__dirname, 'src', 'widgets/*'),
-        '~features/*': path.resolve(__dirname, 'src', 'features/*'),
-        '~entities/*': path.resolve(__dirname, 'src', 'entities/*'),
         '~shared/*': path.resolve(__dirname, 'src', 'shared/*'),
       },
     },
@@ -200,7 +196,7 @@ module.exports = (env) => {
             enforce: true,
           },
           commonVendor: {
-            test: /[\\/]node_modules[\\/](react-error-boundary|classnames|zod|react-icons)[\\/]/,
+            test: /[\\/]node_modules[\\/](zod|react-icons)[\\/]/,
             name: 'common-vendor',
             chunks: 'all',
             priority: 30,

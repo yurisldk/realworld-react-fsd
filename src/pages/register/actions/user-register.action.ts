@@ -21,7 +21,7 @@ export async function userRegisterAction({ request }: ActionFunctionArgs<RouterC
   try {
     const response = await createUser(validation.data, { signal: request.signal });
     setToken(response.data.user.token);
-    queryClient.setQueryData(getGetCurrentUserQueryKey(), response);
+    queryClient.setQueryData(getGetCurrentUserQueryKey(), { ...response, status: 200 });
     return redirect('/settings');
   } catch (error) {
     return handleApiError(error);

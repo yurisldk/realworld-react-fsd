@@ -5,7 +5,7 @@ WORKDIR /app
 COPY package.json yarn.lock ./
 RUN yarn install --frozen-lockfile
 
-COPY tsconfig.json webpack.config.js openapi.yaml orval.config.ts convert-zod-mini.ts ./
+COPY tsconfig.json webpack.config.js openapi.yaml orval.config.ts ./
 COPY src ./src
 COPY public ./public
 

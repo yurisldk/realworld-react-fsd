@@ -1,6 +1,6 @@
 {
   "compilerOptions": {
-    "noImplicitAny": true,
+    "strict": true,
     "module": "esnext",
     "target": "ESNext",
     "jsx": "react-jsx",
@@ -10,22 +10,15 @@
     "esModuleInterop": true,
     "allowSyntheticDefaultImports": true,
     "resolveJsonModule": true,
-    "strictNullChecks": true,
+    "skipLibCheck": true,
     "outDir": "./dist/",
     "baseUrl": ".",
     "paths": {
       "~app/*": ["./src/app/*"],
       "~pages/*": ["./src/pages/*"],
-      "~widgets/*": ["./src/widgets/*"],
-      "~features/*": ["./src/features/*"],
-      "~entities/*": ["./src/entities/*"],
       "~shared/*": ["./src/shared/*"]
     }
   },
-  "ts-node": {
-    "compilerOptions": {
-      "module": "NodeNext"
-    }
-  },
+  "include": ["src", "global.d.ts"],
   "exclude": ["node_modules", "dist", "build", "coverage"]
 }

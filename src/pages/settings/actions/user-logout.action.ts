@@ -5,7 +5,7 @@ import { queryClient } from '~shared/api/queryClient';
 
 export async function userLogoutAction() {
   clearToken();
-  queryClient.setQueryData(getGetCurrentUserQueryKey(), null);
+  queryClient.removeQueries({ queryKey: getGetCurrentUserQueryKey() });
 
   return redirect('/login');
 }

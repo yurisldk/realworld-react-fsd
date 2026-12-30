@@ -17,7 +17,7 @@ export function handleApiError<TSuccess extends object = Record<string, never>>(
 
     if (status === 401) {
       clearToken();
-      queryClient.setQueryData(getGetCurrentUserQueryKey(), null);
+      queryClient.removeQueries({ queryKey: getGetCurrentUserQueryKey() });
       throw new Response('Your token is invalid or expired. Please log in again.', { status });
     }
 
