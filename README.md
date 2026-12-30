@@ -10,6 +10,52 @@ This project is an educational and demonstration Medium-clone built with the Fea
 
 ![Preview][preview-domain]
 
+## Quick Start
+
+Both the frontend (`http://localhost:30401`) and backend (`http://localhost:30400/api`) can run locally or in Docker in any combination.
+
+Requires Node.js, Yarn, and Docker with Docker Compose. On macOS, you can use [Docker Desktop](https://www.docker.com/products/docker-desktop/) or [Colima](https://github.com/abiosoft/colima) (start it first):
+
+```bash
+colima start --cpu 2 --memory 2
+```
+
+### 1. Start the backend (`http://localhost:30400/api`)
+
+- **Container (recommended — no need to clone the backend repo):**
+
+```bash
+docker compose up -d
+```
+
+- **Local backend:** start it from [node-express-realworld-example-app](https://github.com/yurisldk/node-express-realworld-example-app) (`docker compose up -d --build` in Docker, or `docker compose up -d db && yarn install && yarn migrate && yarn dev` on host).
+
+### 2. Start the frontend (`http://localhost:30401`)
+
+- **Local dev server (recommended for development):**
+
+```bash
+yarn install
+yarn start
+```
+
+`yarn install` automatically generates the API client from `openapi.yaml`.
+
+- **Container (production Nginx build):**
+
+```bash
+docker build -t realworld-frontend .
+docker run --rm -p 30401:80 realworld-frontend
+```
+
+Or run the prebuilt image directly: `docker run --rm -p 30401:80 ghcr.io/yurisldk/realworld:latest`.
+
+### Notes & Cleanup
+
+- Optional: copy `.env.example` to `.env` only if you want to override `API_URL` or `PORT`.
+- Demo accounts (when seeded, password for all: `test-password`): `maxuser@example.com`, `noimageuser@example.com`, `nobiouser@example.com`, `minuser@example.com`.
+- Stop containers: `docker compose down` (and `colima stop` on macOS if using Colima).
+
 ## Tech Stack
 
 - **React 19**
@@ -86,41 +132,6 @@ The codebase uses a page-scoped structure rather than a full multi-layer FSD tre
 - `yarn generate` — regenerates API artifacts from the OpenAPI schema.
 - `yarn format:generated` — formats generated API files.
 - `yarn prepare` — installs Husky hooks.
-
-## Quick Start
-
-Requires Node.js, Yarn, and Docker with Docker Compose (for macOS, either [Docker Desktop](https://www.docker.com/products/docker-desktop/) or the lightweight open-source [Colima](https://github.com/abiosoft/colima) runtime via Homebrew).
-
-1. Install dependencies (automatically generates the API client from `openapi.yaml`):
-
-```bash
-yarn install
-```
-
-2. Start the backend API and PostgreSQL (no need to clone the backend repository):
-
-```bash
-docker compose up -d
-```
-
-3. Start the frontend dev server:
-
-```bash
-yarn start
-```
-
-- Frontend: `http://localhost:30401`
-- Backend API: `http://localhost:30400/api`
-- Optional: copy `.env.example` to `.env` only if you want to override `API_URL` or `PORT`.
-- Demo accounts (when seeded, password for all: `test-password`): `maxuser@example.com`, `noimageuser@example.com`, `nobiouser@example.com`, `minuser@example.com`.
-
-Stop the backend containers:
-
-```bash
-docker compose down
-```
-
-If you develop the backend locally instead, see [node-express-realworld-example-app](https://github.com/yurisldk/node-express-realworld-example-app).
 
 [^1]:
     This assumes the GraphViz `dot` command is available - on most linux and
