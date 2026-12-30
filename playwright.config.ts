@@ -21,7 +21,7 @@ export default defineConfig({
   webServer: process.env.E2E_BASE_URL
     ? undefined
     : {
-        command: 'yarn start',
+        command: 'yarn dev',
         url: baseURL,
         reuseExistingServer: true,
         timeout: 60_000,

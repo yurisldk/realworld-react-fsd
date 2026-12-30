@@ -10,13 +10,60 @@ const tseslint = require('typescript-eslint');
 /** @type {import('eslint').Linter.Config[]} */
 module.exports = [
   {
-    ignores: ['node_modules/**', 'dist/**', 'build/**', 'coverage/**', 'public/**', 'src/shared/api/generated/**'],
+    ignores: [
+      'node_modules/**',
+      'dist/**',
+      'build/**',
+      'coverage/**',
+      'public/**',
+      'src/shared/api/generated/**',
+      'playwright-report/**',
+      'test-results/**',
+    ],
   },
   js.configs.recommended,
-  ...tseslint.configs.recommended,
-  react.configs.flat.recommended,
-  react.configs.flat['jsx-runtime'],
-  jsxA11y.flatConfigs.recommended,
+  {
+    files: ['**/*.js', '.*.js'],
+    languageOptions: {
+      ecmaVersion: 'latest',
+      sourceType: 'commonjs',
+      globals: {
+        ...globals.node,
+      },
+    },
+  },
+  ...tseslint.configs.recommended.map((config) => ({
+    ...config,
+    files: ['**/*.{ts,tsx}'],
+  })),
+  {
+    files: ['e2e/**/*.ts', '*.config.ts'],
+    languageOptions: {
+      ecmaVersion: 'latest',
+      sourceType: 'module',
+      globals: {
+        ...globals.node,
+      },
+    },
+    rules: {
+      '@typescript-eslint/no-unused-vars': [
+        'error',
+        { argsIgnorePattern: '^_', varsIgnorePattern: '^_', caughtErrorsIgnorePattern: '^_' },
+      ],
+    },
+  },
+  {
+    ...react.configs.flat.recommended,
+    files: ['src/**/*.{ts,tsx}'],
+  },
+  {
+    ...react.configs.flat['jsx-runtime'],
+    files: ['src/**/*.{ts,tsx}'],
+  },
+  {
+    ...jsxA11y.flatConfigs.recommended,
+    files: ['src/**/*.{ts,tsx}'],
+  },
   {
     files: ['src/**/*.{ts,tsx}'],
     languageOptions: {

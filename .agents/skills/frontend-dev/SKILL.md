@@ -10,4 +10,4 @@ description: Plan or implement changes in realworld-react-fsd following the proj
 3. Never hand-edit `src/shared/api/generated/**`. When API contracts change, update `openapi.yaml` (or `orval.config.ts`) and run `yarn generate`.
 4. For behavior changes, bug fixes, or new non-trivial logic, load [testing](../testing/SKILL.md) and add focused tests (including a regression test for a bug fix).
 5. During implementation, run the narrowest relevant check (for example, `yarn test --no-coverage <path>`). Before finishing, run [validate.sh](../code-review/scripts/validate.sh) to verify formatting, ESLint, TypeScript, dependency rules, and adjacent tests.
-6. If routing, webpack config, dependencies, or static assets changed, also verify `yarn build:prod`. Report only commands actually run and observed results.
+6. If routing, webpack config, dependencies, or static assets changed, also verify `yarn build`. Report only commands actually run and observed results.

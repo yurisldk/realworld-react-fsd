@@ -13,12 +13,12 @@ ARG API_URL=http://localhost:30400/api
 ENV API_URL=${API_URL}
 
 RUN yarn generate
-RUN yarn build:prod
+RUN yarn build
 
 FROM nginx:alpine
 
 COPY --from=builder /app/build /usr/share/nginx/html
-COPY nginx.conf /etc/nginx/nginx.conf
+COPY docker/nginx.conf /etc/nginx/nginx.conf
 
 ARG VERSION
 ARG BUILD_DATE

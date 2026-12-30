@@ -1,20 +1,14 @@
-# 🙌 RealWorld example app 🍰 Feature-Sliced Design
+# RealWorld Frontend (React / Page-Scoped FSD)
 
-A modern implementation of the [RealWorld](https://github.com/gothinkster/realworld) app built with React, TypeScript, React Router, React Query, and Zod.
+A modern implementation of the [RealWorld](https://github.com/gothinkster/realworld) Conduit app built with React 19, TypeScript, React Router 7, TanStack Query 5, and Zod 4 using a page-scoped Feature-Sliced Design (FSD) structure.
 
-![Realworld example app](./logo.gif)
-
-## About the Project
-
-This project is an educational and demonstration Medium-clone built with the Feature-Sliced Design (FSD) architectural approach and modern frontend tools. It is suitable for learning, experimentation, and as a template for large-scale applications.
-
-![Preview][preview-domain]
+![RealWorld example app](./docs/assets/logo.gif)
 
 ## Quick Start
 
 Both the frontend (`http://localhost:30401`) and backend (`http://localhost:30400/api`) can run locally or in Docker in any combination.
 
-Requires Node.js, Yarn, and Docker with Docker Compose. On macOS, you can use [Docker Desktop](https://www.docker.com/products/docker-desktop/) or [Colima](https://github.com/abiosoft/colima) (start it first):
+Requires Node.js 22+, Yarn, and Docker with Docker Compose. On macOS, use [Docker Desktop](https://www.docker.com/products/docker-desktop/) or [Colima](https://github.com/abiosoft/colima) (start it first):
 
 ```bash
 colima start --cpu 2 --memory 2
@@ -28,7 +22,7 @@ colima start --cpu 2 --memory 2
 docker compose up -d
 ```
 
-- **Local backend:** start it from [node-express-realworld-example-app](https://github.com/yurisldk/node-express-realworld-example-app) (`docker compose up -d --build` in Docker, or `docker compose up -d db && yarn install && yarn migrate && yarn dev` on host).
+- **Local backend:** start it from [node-express-realworld-example-app](https://github.com/yurisldk/node-express-realworld-example-app) (`docker compose up -d --build` in Docker, or `docker compose up -d db && yarn install && yarn db:migrate && yarn dev` on host).
 
 ### 2. Start the frontend (`http://localhost:30401`)
 
@@ -36,10 +30,10 @@ docker compose up -d
 
 ```bash
 yarn install
-yarn start
+yarn dev
 ```
 
-`yarn install` automatically generates the API client from `openapi.yaml`.
+`yarn install` automatically generates the API client and Zod schemas from `openapi.yaml`.
 
 - **Container (production Nginx build):**
 
@@ -48,7 +42,11 @@ docker build -t realworld-frontend .
 docker run --rm -p 30401:80 realworld-frontend
 ```
 
-Or run the prebuilt image directly: `docker run --rm -p 30401:80 ghcr.io/yurisldk/realworld:latest`.
+Or run the prebuilt image directly:
+
+```bash
+docker run --rm -p 30401:80 ghcr.io/yurisldk/realworld:latest
+```
 
 ### Notes & Cleanup
 
@@ -56,106 +54,111 @@ Or run the prebuilt image directly: `docker run --rm -p 30401:80 ghcr.io/yurisld
 - Demo accounts (when seeded, password for all: `test-password`): `maxuser@example.com`, `noimageuser@example.com`, `nobiouser@example.com`, `minuser@example.com`.
 - Stop containers: `docker compose down` (and `colima stop` on macOS if using Colima).
 
+![App preview](./docs/assets/preview.gif)
+
 ## Tech Stack
 
-- **React 19**
-- **TypeScript**
-- **React Router 7**
-- **TanStack React Query 5**
-- **Zod 4**
-- **Webpack 5**
-- **Jest**
-- **Testing Library**
-- **MSW**
-- **ESLint**
-- **Prettier**
-- **Orval**
+- **React 19**, **TypeScript 5.9**, **Webpack 5**
+- **React Router 7** (lazy routes, middleware, loaders, actions, `useFetcher`)
+- **TanStack Query 5**, **Zod 4** (`zod/mini`), **Orval 8** (OpenAPI codegen)
+- **Jest**, **Testing Library**, **MSW 2**, **Playwright**
+- **ESLint 9**, **Prettier**, **Dependency Cruiser**, **Husky**
 
-## Project Structure
+## Project Structure & Architecture
 
-- `src/app` — application shell, root router, layout, providers, root error handling
-- `src/pages` — page-scoped route modules and page UI
-- `src/shared` — reusable API layer, utilities, router helpers, and shared UI
+The codebase uses a three-layer page-scoped FSD structure with strict one-way dependencies (`app -> pages -> shared`), enforced by `dependency-cruiser`:
 
-## Architecture Notes
+- `src/app/` — application shell, root router (`browser-router.tsx`), layout, providers, root error boundary
+- `src/pages/` — isolated vertical route slices (`*.route.ts`, loaders, actions, page UI)
+- `src/shared/` — API client, Orval-generated schemas/endpoints (`src/shared/api/generated`, git-ignored), router helpers, shared UI
+- `e2e/` — Playwright smoke suite covering critical user flows
+- `docker/` — Nginx SPA config (`nginx.conf`)
+- `openapi.yaml` — OpenAPI contract used by Orval
 
-The codebase uses a page-scoped structure rather than a full multi-layer FSD tree.
-
-- The root router is defined in `src/app/browser-router.tsx`.
-- Pages expose route objects from `src/pages/*/*.route.ts`.
-- Route modules are lazy-loaded to keep the initial bundle smaller.
-- Data fetching is handled in route loaders with React Query.
-- Mutations are handled in route actions and usually validate `formData` with Zod before calling the API.
-- Shared routing helpers, API utilities, and common UI live in `src/shared`.
-
-## Runtime Patterns
-
-- **Lazy route modules**: page components, loaders, and actions are loaded on demand.
-- **Route loaders**: async page data is prepared through React Router loaders backed by React Query.
-- **Route actions**: form submissions and mutations are handled declaratively through React Router actions.
-- **Auth middleware**: route middleware restores the current user and protects auth-only flows.
-- **Validation before API calls**: form data is validated with Zod-based helpers before mutations run.
-- **Optimistic UI**: interactive actions such as follow and favorite use fetcher-driven optimistic state.
-- **Error boundaries**: the root router renders a dedicated fallback for route and auth failures.
-
-## Development Workflow
-
-- Webpack Dev Server is used for local development.
-- Husky hooks are configured for pre-commit and pre-push checks.
-- Generated API code is produced from OpenAPI through Orval (with native `zod/mini` v4 schemas).
-- Root `Dockerfile` and `nginx.conf` are used for the containerized frontend build.
+Key runtime patterns: lazy-loaded route modules, React Query-backed route loaders, declarative route actions with Zod validation before API calls, route auth middleware, fetcher-driven optimistic UI for follow/favorite, and a dedicated root error boundary.
 
 ### Dependency Graph
 
-![Dependency Graph][dependency-graph-domain]
+![Dependency Graph](./docs/assets/dependency-graph.svg)
 
-### Bundle Analyze
+### Production Bundle Breakdown
 
-![Bundle Analyze][bundle-analyze-domain]
+Production builds enforce a `400 KiB` initial entrypoint budget (`0` warnings) by code-splitting routes and moving `zod` to async chunks:
+
+| Chunk                           | Role                          |           Raw |          Gzip |
+| ------------------------------- | ----------------------------- | ------------: | ------------: |
+| `react-vendor`                  | React + ReactDOM (initial)    |     208.8 KiB |      65.1 KiB |
+| `router-vendor`                 | React Router (initial)        |      92.4 KiB |      29.8 KiB |
+| `tanstack-vendor`               | TanStack Query (initial)      |      24.6 KiB |       7.2 KiB |
+| `css/main`                      | Base styles (initial)         |      19.2 KiB |       4.2 KiB |
+| `main` + `runtime` + shared     | App shell & runtime (initial) |      27.1 KiB |      10.4 KiB |
+| **Initial entrypoint (`main`)** | **Loaded on first paint**     | **372.1 KiB** | **116.7 KiB** |
+| `zod-vendor`                    | Schema validation (async)     |      21.2 KiB |       6.7 KiB |
+| Lazy route chunks               | Page modules loaded on demand |       ~68 KiB |       ~28 KiB |
+
+Run `yarn analyze` to inspect the interactive Webpack Bundle Analyzer treemap locally.
+
+## Testing
+
+- **Unit & integration tests** (Jest + Testing Library + MSW 2):
+
+```bash
+yarn test
+```
+
+- **E2E smoke tests** (Playwright against a running backend on `http://localhost:30400`):
+
+```bash
+yarn test:e2e
+```
+
+To run Playwright against an already-running frontend container instead of starting the dev server:
+
+```bash
+E2E_BASE_URL=http://localhost:30401 yarn test:e2e
+```
+
+- **Full validation** (Prettier, ESLint, architecture boundaries, TypeScript, unit/integration tests):
+
+```bash
+yarn validate
+```
 
 ## Scripts
 
-- `yarn start` — starts the development server.
-- `yarn build:dev` — builds the app in development mode.
-- `yarn build:prod` — builds the production bundle.
-- `yarn analyze:prod` — builds the production bundle with bundle analyzer enabled.
-- `yarn test` — runs Jest tests.
-- `yarn test:coverage` — runs Jest tests with coverage report.
-- `yarn typecheck` — runs TypeScript type checking (`tsc --noEmit`).
-- `yarn lint` — checks ESLint rules under `src` with zero warnings allowed.
-- `yarn eslint` — lints and auto-fixes files under `src`.
-- `yarn lint:deps` — checks architectural layer boundaries and cycles with `dependency-cruiser`.
-- `yarn format:check` — checks Prettier formatting without writing files.
-- `yarn prettier` — formats the repository with Prettier.
-- `yarn validate` — runs formatting, lint, dependency rules, typecheck, and tests.
-- `yarn graph` — generates a dependency graph preview for `src`.[^1]
-- `yarn generate` — regenerates API artifacts from the OpenAPI schema.
-- `yarn format:generated` — formats generated API files.
-- `yarn prepare` — installs Husky hooks.
+| Script               | Description                                                             |
+| -------------------- | ----------------------------------------------------------------------- |
+| `yarn dev`           | Start Webpack Dev Server (`http://localhost:30401`)                     |
+| `yarn build`         | Build production bundle to `build/`                                     |
+| `yarn analyze`       | Build production bundle with interactive Bundle Analyzer                |
+| `yarn test`          | Run Jest unit and integration tests                                     |
+| `yarn test:coverage` | Run Jest tests with coverage report                                     |
+| `yarn test:e2e`      | Run Playwright smoke suite against a running backend                    |
+| `yarn typecheck`     | Run TypeScript type checking (`tsc --noEmit`)                           |
+| `yarn lint`          | Check ESLint rules across the repository (zero warnings)                |
+| `yarn lint:fix`      | Auto-fix ESLint issues across the repository                            |
+| `yarn lint:deps`     | Check FSD layer boundaries and cycles (`dependency-cruiser`)            |
+| `yarn format:check`  | Check Prettier formatting                                               |
+| `yarn format`        | Format repository with Prettier                                         |
+| `yarn validate`      | Run formatting, lint, dependency rules, typecheck, and tests            |
+| `yarn generate`      | Regenerate API client, Zod schemas, and MSW mocks from `openapi.yaml`   |
+| `yarn graph`         | Regenerate `docs/assets/dependency-graph.svg` (requires GraphViz `dot`) |
 
-[^1]:
-    This assumes the GraphViz `dot` command is available - on most linux and
-    comparable systems this will be. In case it's not, see
-    [GraphViz' download page](https://www.graphviz.org/download/) for instructions
-    on how to get it on your machine.
+## Docker & Deployment
 
-## Deployment
-
-Build image (defaults `API_URL` to `http://localhost:30400/api`):
+Build the Nginx image locally (defaults `API_URL` to `http://localhost:30400/api`):
 
 ```bash
 docker build -t realworld-frontend .
 ```
 
-Released images are published to GitHub Container Registry:
+Prebuilt multi-arch (`linux/amd64`, `linux/arm64`) release images are published to GitHub Container Registry:
 
 ```bash
-docker pull ghcr.io/yurisldk/realworld:2.1.0
 docker pull ghcr.io/yurisldk/realworld:latest
 ```
 
-Release images are built with `API_URL=http://localhost:30400/api` by default.
+## Related Links
 
-[dependency-graph-domain]: ./dependency-graph-preview.svg
-[preview-domain]: ./preview.gif
-[bundle-analyze-domain]: ./bundle-analyze.png
+- [Backend (`node-express-realworld-example-app`)](https://github.com/yurisldk/node-express-realworld-example-app)
+- [RealWorld Spec](https://github.com/gothinkster/realworld)

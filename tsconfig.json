@@ -7,18 +7,15 @@
     "allowJs": true,
     "moduleResolution": "bundler",
     "sourceMap": true,
-    "esModuleInterop": true,
-    "allowSyntheticDefaultImports": true,
     "resolveJsonModule": true,
     "skipLibCheck": true,
-    "outDir": "./dist/",
-    "baseUrl": ".",
+    "noEmit": true,
     "paths": {
       "~app/*": ["./src/app/*"],
       "~pages/*": ["./src/pages/*"],
       "~shared/*": ["./src/shared/*"]
     }
   },
-  "include": ["src", "global.d.ts"],
+  "include": ["src"],
   "exclude": ["node_modules", "dist", "build", "coverage"]
 }

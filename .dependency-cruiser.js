@@ -41,6 +41,7 @@ module.exports = {
         '\\.test\\.tsx?$',
         '\\.spec\\.tsx?$',
         '\\.stories\\.tsx?$',
+        '\\.d\\.ts$',
 
         '\\.module\\.css$',
         '\\.msw\\.ts$',

@@ -6,7 +6,10 @@
 .vscode
 build
 coverage
+docs
+e2e
 node_modules
 src/shared/api/generated
+test-results
 .env
 .DS_Store

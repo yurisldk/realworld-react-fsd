@@ -129,7 +129,7 @@ else
 fi
 
 if [ "$need_full_eslint" -eq 1 ]; then
-  run eslint ./node_modules/.bin/eslint src --max-warnings 0 --report-unused-disable-directives
+  run eslint ./node_modules/.bin/eslint . --max-warnings 0 --report-unused-disable-directives
 elif [ ${#src_ts[@]} -gt 0 ]; then
   run eslint ./node_modules/.bin/eslint --max-warnings 0 --report-unused-disable-directives "${src_ts[@]}"
 else

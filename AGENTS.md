@@ -29,5 +29,6 @@
 - Full quality check: `yarn validate` (`format:check`, `lint`, `lint:deps`, `typecheck`, `test --no-coverage`)
 - Regenerate API client and `zod/mini` schemas after `openapi.yaml` changes: `yarn generate`
 - Run targeted tests: `yarn test --no-coverage <path>`
-- Production build: `yarn build:prod`
+- E2E smoke tests (Playwright, against running backend): `yarn test:e2e`
+- Production build: `yarn build`
 - Never weaken checks (`@ts-ignore`, `eslint-disable`, skipped tests) to force a pass. Report only commands actually run and observed results.

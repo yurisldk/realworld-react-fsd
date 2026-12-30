@@ -14,5 +14,5 @@ Open-source Git workflow for `realworld-react-fsd`.
 
 1. Run `.agents/skills/code-review/scripts/validate.sh <base-ref>` (for example, `master`) and confirm all checks pass.
 2. If `openapi.yaml` or `orval.config.ts` changed, run `yarn generate` and re-run validation.
-3. If webpack config, dependencies, routing, or assets changed, run `yarn build:prod` and check for bundle budget warnings.
+3. If webpack config, dependencies, routing, or assets changed, run `yarn build` and check for bundle budget warnings.
 4. Inspect `git diff <base-ref>...HEAD --stat` to verify no stray files, temporary artifacts, or unrelated edits remain.
