@@ -14,7 +14,7 @@ yarn dev
 
 - Keep pull requests focused and scoped to one change.
 - If you edit `openapi.yaml` or `orval.config.ts`, run `yarn orval` to regenerate API artifacts.
-- Run `yarn validate` before opening a pull request (Prettier, ESLint, `dependency-cruiser`, TypeScript, and Jest).
+- Run `yarn validate` before opening a pull request (Prettier, ESLint, `dependency-cruiser`, TypeScript, and Vitest).
 - Use [Conventional Commits](https://www.conventionalcommits.org/) (enforced by `commitlint` in `.husky/commit-msg`, max 72 characters in the subject line).
 
 ## AI-assisted contributions

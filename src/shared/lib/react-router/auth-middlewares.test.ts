@@ -1,6 +1,6 @@
-import { afterAll, afterEach, beforeAll, describe, expect, it, jest } from '@jest/globals';
 import { http, HttpResponse } from 'msw';
 import { RouterContextProvider } from 'react-router';
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { clearToken, getToken, setToken } from '~shared/api/auth-storage';
 import { getGetCurrentUserQueryKey } from '~shared/api/generated/fetch/user-and-authentication/user-and-authentication';
 import { queryClient } from '~shared/api/queryClient';
@@ -41,7 +41,7 @@ describe('auth middlewares', () => {
   describe('loadUserMiddleware', () => {
     it('sets userContext to null and skips API request when no token is stored', async () => {
       const context = new RouterContextProvider();
-      const next = jest.fn(async () => new Response(null));
+      const next = vi.fn(async () => new Response(null));
 
       await loadUserMiddleware(createMiddlewareArgs(context), next);
 
@@ -52,7 +52,7 @@ describe('auth middlewares', () => {
     it('loads the current user into context and refreshes stored token when token is valid', async () => {
       setToken('initial-token');
       const context = new RouterContextProvider();
-      const next = jest.fn(async () => new Response(null));
+      const next = vi.fn(async () => new Response(null));
       mswServer.use(
         http.get('http://api.test/api/user', () =>
           HttpResponse.json({
@@ -77,7 +77,7 @@ describe('auth middlewares', () => {
     it('clears token and cache and continues as guest when /user responds with 401', async () => {
       setToken('expired-token');
       const context = new RouterContextProvider();
-      const next = jest.fn(async () => new Response(null));
+      const next = vi.fn(async () => new Response(null));
       mswServer.use(
         http.get('http://api.test/api/user', () =>
           HttpResponse.json({ errors: { body: ['Unauthorized'] } }, { status: 401 }),

@@ -3,17 +3,17 @@
 With React 19 and `@testing-library/react` 16, import `renderHook` and `act` directly from `@testing-library/react`. Use fake timers only when testing time-based behavior (such as `useFakeProgress`), and always restore real timers in `afterEach`.
 
 ```ts
-import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals';
 import { act, renderHook } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useFakeProgress } from '~shared/ui/global-progress-bar/use-fake-progress';
 
 describe('useFakeProgress', () => {
   beforeEach(() => {
-    jest.useFakeTimers();
+    vi.useFakeTimers();
   });
 
   afterEach(() => {
-    jest.useRealTimers();
+    vi.useRealTimers();
   });
 
   it('advances while animating and finishes after animation completes', () => {
@@ -33,7 +33,7 @@ describe('useFakeProgress', () => {
 
     const initialProgress = result.current.progress;
     act(() => {
-      jest.advanceTimersByTime(800);
+      vi.advanceTimersByTime(800);
     });
 
     expect(result.current.progress).toBeGreaterThan(initialProgress);
@@ -42,7 +42,7 @@ describe('useFakeProgress', () => {
     expect(result.current.progress).toBe(1);
 
     act(() => {
-      jest.advanceTimersByTime(200);
+      vi.advanceTimersByTime(200);
     });
 
     expect(result.current.isFinished).toBe(true);

@@ -14,6 +14,7 @@
     "zod",
     "orval",
     "webpack",
+    "vitest",
     "playwright",
     "msw"
   ],
@@ -27,10 +28,10 @@
   "scripts": {
     "dev": "cross-env NODE_ENV=development webpack serve",
     "build": "cross-env NODE_ENV=production webpack",
-    "test": "jest",
+    "test": "vitest run",
     "test:e2e": "playwright test",
     "lint": "eslint . --max-warnings 0 --report-unused-disable-directives",
-    "validate": "prettier --check . --ignore-path .gitignore && yarn lint && depcruise src --output-type err-long && tsc --noEmit && jest --no-coverage",
+    "validate": "prettier --check . --ignore-path .gitignore && yarn lint && depcruise src --output-type err-long && tsc --noEmit && vitest run",
     "postinstall": "node -e \"const fs=require('fs'),cp=require('child_process');if(fs.existsSync('orval.config.ts'))cp.execSync('orval',{stdio:'inherit'})\"",
     "prepare": "husky"
   },
@@ -51,7 +52,6 @@
     "@commitlint/config-conventional": "^21.3.0",
     "@eslint/js": "^9.39.5",
     "@faker-js/faker": "^10.6.0",
-    "@jest/globals": "^29.7.0",
     "@playwright/test": "^1.66.1",
     "@pmmmwh/react-refresh-webpack-plugin": "^0.5.15",
     "@tanstack/react-query-devtools": "^5.109.0",
@@ -63,6 +63,7 @@
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "@types/webpack-bundle-analyzer": "^4.7.0",
+    "@vitest/coverage-v8": "^5.1.2",
     "babel-loader": "^9.2.1",
     "cross-env": "^7.0.3",
     "css-loader": "^7.1.5",
@@ -80,10 +81,6 @@
     "globals": "^17.14.0",
     "html-webpack-plugin": "^5.6.8",
     "husky": "^9.1.7",
-    "identity-obj-proxy": "^3.0.0",
-    "jest": "^29.7.0",
-    "jest-environment-jsdom": "^29.7.0",
-    "jest-fixed-jsdom": "^0.0.11",
     "jsdom": "^24.1.3",
     "lint-staged": "^16.4.0",
     "mini-css-extract-plugin": "^2.10.2",
@@ -94,13 +91,15 @@
     "style-loader": "^4.0.0",
     "typescript": "^5.9.3",
     "typescript-eslint": "^8.72.1",
+    "vite": "^8.4.6",
+    "vitest": "^5.1.2",
     "webpack": "^5.114.5",
     "webpack-bundle-analyzer": "^4.10.2",
     "webpack-cli": "^6.0.1",
     "webpack-dev-server": "^5.2.7"
   },
   "lint-staged": {
-    "*.{ts,tsx,js}": [
+    "*.{ts,tsx,mts,js}": [
       "eslint --fix --max-warnings 0",
       "prettier --write"
     ],

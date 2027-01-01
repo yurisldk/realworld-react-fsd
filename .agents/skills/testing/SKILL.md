@@ -1,6 +1,6 @@
 ---
 name: testing
-description: Writes focused React, React Router, and TypeScript tests in realworld-react-fsd using Jest, Testing Library, user-event, and MSW. Use when adding tests or new scenarios during feature work or bug fixes. Do not use for review-only requests or unsolicited rewrites of unrelated tests.
+description: Writes focused React, React Router, and TypeScript tests in realworld-react-fsd using Vitest, Testing Library, user-event, and MSW. Use when adding tests or new scenarios during feature work or bug fixes. Do not use for review-only requests or unsolicited rewrites of unrelated tests.
 ---
 
 # Frontend Testing Standard
@@ -11,9 +11,9 @@ Write focused, independent tests whose setup and assertions explain the behavior
 
 - Read the module under test before choosing scenarios.
 - Do not rewrite, relocate, or normalize unrelated existing tests merely to match style.
-- Do not change production APIs, dependencies, or global Jest config solely to make a test easier. Explain first if a testability change is genuinely needed.
-- Observed project baseline: React 19, TypeScript 5.9 (`strict: true`), Jest 29 (`@jest/globals`), `jest-fixed-jsdom`, `@testing-library/react` 16, `@testing-library/user-event` 14, `@testing-library/jest-dom` 6, React Router 7, TanStack Query 5, MSW 2 (`src/shared/lib/test/msw-server.ts`). Recheck `package.json` if dependencies change.
-- Global test setup in `src/shared/lib/test/setup.ts` loads `@testing-library/jest-dom/jest-globals`, bridges `HTMLFormElement` for `FormData` under `jest-fixed-jsdom` so React Router `<Form>` works in Jest, and runs `jest.clearAllMocks()` and `cleanup()` in `afterEach`.
+- Do not change production APIs, dependencies, or global Vitest config solely to make a test easier. Explain first if a testability change is genuinely needed.
+- Observed project baseline: React 19, TypeScript 5.9 (`strict: true`), Vitest 5 (`vitest`), `jsdom`, `@testing-library/react` 16, `@testing-library/user-event` 14, `@testing-library/jest-dom` 6, React Router 7, TanStack Query 5, MSW 2 (`src/shared/lib/test/msw-server.ts`). Recheck `package.json` if dependencies change.
+- Global test setup in `src/shared/lib/test/setup.ts` loads `@testing-library/jest-dom/vitest` and runs `vi.clearAllMocks()` and `cleanup()` in `afterEach`.
 
 ## Choose the Boundary
 
@@ -36,7 +36,7 @@ Read only the relevant example before writing:
 ## Structure and Test Data
 
 - Place tests next to the module (`<subject>.test.ts` / `.test.tsx` or local `__tests__/`). Use `.tsx` only when the test renders JSX.
-- Explicitly import Jest globals (`describe`, `expect`, `it`, `jest`, `beforeEach`, `afterEach`) from `@jest/globals`.
+- Explicitly import Vitest APIs (`describe`, `expect`, `it`, `vi`, `beforeEach`, `afterEach`) from `vitest`.
 - Name `describe` after the subject and `it` after condition and expected outcome.
 - Separate setup, action, and assertion with blank lines. Keep scenario-defining values inline.
 - One test covers one coherent scenario. Use `it.each` only when data and expected output vary across the same workflow.
@@ -62,5 +62,5 @@ Before reporting new tests complete:
 
 1. Observe each new test fail first (against the unfixed bug or a temporarily broken expectation), then observe it pass.
 2. Confirm the test owns its setup and cleanup, leaves no pending timers or unhandled rejections, and does not depend on test order.
-3. Run the targeted test file with `yarn test --no-coverage <path>`.
+3. Run the targeted test file with `yarn test <path>`.
 4. Report the exact command run and any behavior intentionally left uncovered.

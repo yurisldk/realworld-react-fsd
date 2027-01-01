@@ -5,7 +5,7 @@ Open-source Git workflow for `realworld-react-fsd`.
 ## Rules
 
 - Commit only on explicit request. Never push or force-push without the user's explicit instruction.
-- Never bypass git hooks (`--no-verify`). A failing `pre-commit` (`lint-staged`), `commit-msg` (`commitlint`), or `pre-push` (`jest`) hook must be fixed, not skipped.
+- Never bypass git hooks (`--no-verify`). A failing `pre-commit` (`lint-staged`), `commit-msg` (`commitlint`), or `pre-push` (`vitest`) hook must be fixed, not skipped.
 - Keep commits atomic and scoped to one coherent change. Do not mix unrelated refactors, formatting churn, or dependency upgrades into a feature or bug-fix commit.
 - Use Conventional Commits enforced by `commitlint` in `.husky/commit-msg` (see `.agents/skills/commit-title/SKILL.md`).
 
