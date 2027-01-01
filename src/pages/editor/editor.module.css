@@ -1,0 +1,16 @@
+.tagRemoveButton {
+  display: inline-flex;
+  align-items: center;
+  margin-right: 4px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  vertical-align: middle;
+  cursor: pointer;
+}
+
+.tagRemoveButton:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}

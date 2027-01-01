@@ -30,13 +30,12 @@ function isJsonResponse(headers: Headers) {
   return headers.get('content-type')?.includes('application/json') ?? false;
 }
 
-async function parseResponseBody(response: Response) {
+async function parseErrorResponseBody(response: Response) {
   if (isBodylessResponse(response.status)) {
     return null;
   }
 
   const text = await response.text();
-
   if (!text) {
     return null;
   }
@@ -48,8 +47,42 @@ async function parseResponseBody(response: Response) {
   try {
     return JSON.parse(text);
   } catch {
-    return text;
+    return null;
   }
+}
+
+async function parseSuccessResponseBody(response: Response, method: string) {
+  const isDeleteRequest = method.toUpperCase() === 'DELETE';
+
+  if (isBodylessResponse(response.status)) {
+    if (isDeleteRequest) {
+      return null;
+    }
+
+    throw new Error('Unexpected empty response from server.');
+  }
+
+  const text = await response.text();
+  if (!text) {
+    if (isDeleteRequest) {
+      return null;
+    }
+
+    throw new Error('Unexpected empty response from server.');
+  }
+
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(text);
+  } catch {
+    throw new Error('Invalid JSON response from server.');
+  }
+
+  if (parsed === null || typeof parsed !== 'object') {
+    throw new Error('Unexpected empty response from server.');
+  }
+
+  return parsed;
 }
 
 function createTransportError(response: Response, info: unknown): ApiTransportError {
@@ -75,16 +108,18 @@ export async function apiFetch<T>(url: string, options: RequestInit = {}) {
     requestUrl.pathname = requestUrl.pathname.replace(/^\/api/, normalizedApiPath);
   }
 
+  const method = options.method ?? 'GET';
   const response = await fetch(requestUrl.toString(), {
     ...options,
     headers: mergeHeaders(options.headers),
   });
 
-  const data = await parseResponseBody(response);
-
   if (!response.ok) {
-    throw createTransportError(response, data);
+    const info = await parseErrorResponseBody(response);
+    throw createTransportError(response, info);
   }
+
+  const data = await parseSuccessResponseBody(response, method);
 
   return {
     data,

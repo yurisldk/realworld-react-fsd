@@ -8,6 +8,7 @@ import { queryClient } from '~shared/api/queryClient';
 import { loadUserMiddleware } from '~shared/lib/react-router/loadUserMiddleware';
 import { requireAuthMiddleware } from '~shared/lib/react-router/requireAuthMiddleware';
 import { mswServer } from '~shared/lib/test/msw-server';
+import { DEFAULT_AVATAR_URL } from '~shared/ui/user-avatar/user-avatar.ui';
 import { articleDeleteAction } from './actions/article-delete.action';
 import { articleFavoriteToggleAction } from './actions/article-favorite-toggle.action';
 import { commentCreateAction } from './actions/comment-create.action';
@@ -21,23 +22,23 @@ const bobUser = {
   email: 'bob@example.com',
   token: 'bob-jwt',
   username: 'bob',
-  bio: '',
-  image: 'https://example.com/bob.png',
+  bio: null,
+  image: null,
 };
 
 const aliceUser = {
   email: 'alice@example.com',
   token: 'alice-jwt',
   username: 'alice',
-  bio: '',
-  image: 'https://example.com/alice.png',
+  bio: null,
+  image: null,
 };
 
 const sampleArticle = {
   slug: 'test-article-1',
   title: 'Test Article',
   description: 'Short desc',
-  body: 'Full article body',
+  body: '## Subheading\n\nFull **markdown** body <script>alert(1)</script>',
   tagList: ['react'],
   createdAt: '2026-05-25T10:00:00.000Z',
   updatedAt: '2026-05-25T10:00:00.000Z',
@@ -45,8 +46,8 @@ const sampleArticle = {
   favoritesCount: 1,
   author: {
     username: 'alice',
-    bio: 'Writer',
-    image: 'https://example.com/alice.png',
+    bio: null,
+    image: null,
     following: false,
   },
 };
@@ -105,7 +106,7 @@ describe('ArticlePage', () => {
     mswServer.close();
   });
 
-  it('shows sign-in prompt for guests and redirects to /login on Favorite click', async () => {
+  it('renders sanitized markdown, default avatars, Favorite Article label, and redirects guest on Favorite click', async () => {
     const user = userEvent.setup();
     mswServer.use(
       http.get('http://api.test/api/articles/test-article-1', () => HttpResponse.json({ article: sampleArticle })),
@@ -115,9 +116,14 @@ describe('ArticlePage', () => {
     renderArticleRoute();
 
     expect(await screen.findByRole('heading', { name: 'Test Article' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 2, name: 'Subheading' })).toBeInTheDocument();
+    expect(screen.getByText('markdown').tagName).toBe('STRONG');
+    expect(document.querySelector('script')).toBeNull();
+    expect(screen.getAllByRole('img', { name: 'alice' })[0]).toHaveAttribute('src', DEFAULT_AVATAR_URL);
     expect(await screen.findByText(/to add comments/i)).toBeInTheDocument();
 
     const favoriteButtons = screen.getAllByRole('button', { name: 'Favorite article' });
+    expect(favoriteButtons[0]).toHaveTextContent(/Favorite\s+Article/);
     await user.click(favoriteButtons[0]);
 
     expect(await screen.findByText('Login destination')).toBeInTheDocument();
@@ -159,6 +165,7 @@ describe('ArticlePage', () => {
 
     const unfavButtons = await screen.findAllByRole('button', { name: 'Unfavorite article' });
     expect(unfavButtons).toHaveLength(2);
+    expect(unfavButtons[1]).toHaveTextContent(/Unfavorite\s+Article/);
     expect(unfavButtons[1]).toHaveTextContent('(2)');
 
     const followButtons = screen.getAllByRole('button', { name: 'Follow author' });
@@ -186,7 +193,7 @@ describe('ArticlePage', () => {
     expect(await screen.findByText('Home destination')).toBeInTheDocument();
   });
 
-  it('creates a comment, resets the form, and deletes only own comments', async () => {
+  it('creates a comment (201), renders default avatars, resets the form, and deletes only own comments', async () => {
     const user = userEvent.setup();
     let comments = [
       {
@@ -194,7 +201,7 @@ describe('ArticlePage', () => {
         body: 'Alice comment',
         createdAt: '2026-05-25T10:00:00.000Z',
         updatedAt: '2026-05-25T10:00:00.000Z',
-        author: { username: 'alice', bio: '', image: '', following: false },
+        author: { username: 'alice', bio: null, image: null, following: false },
       },
     ];
 
@@ -210,10 +217,10 @@ describe('ArticlePage', () => {
           body: payload.comment.body,
           createdAt: '2026-05-25T11:00:00.000Z',
           updatedAt: '2026-05-25T11:00:00.000Z',
-          author: { username: 'bob', bio: '', image: '', following: false },
+          author: { username: 'bob', bio: null, image: null, following: false },
         };
         comments = [created, ...comments];
-        return HttpResponse.json({ comment: created });
+        return HttpResponse.json({ comment: created }, { status: 201 });
       }),
       http.delete('http://api.test/api/articles/test-article-1/comments/2', () => {
         comments = comments.filter((c) => c.id !== 2);
@@ -224,6 +231,7 @@ describe('ArticlePage', () => {
     renderArticleRoute();
 
     expect(await screen.findByText('Alice comment')).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: 'bob' })).toHaveAttribute('src', DEFAULT_AVATAR_URL);
     expect(screen.queryByRole('button', { name: 'Delete comment' })).not.toBeInTheDocument();
 
     const textarea = screen.getByPlaceholderText('Write a comment...');
@@ -240,6 +248,24 @@ describe('ArticlePage', () => {
       expect(screen.queryByText('Bob comment')).not.toBeInTheDocument();
     });
     expect(screen.getByText('Alice comment')).toBeInTheDocument();
+  });
+
+  it('displays inline connection error when posting a comment fails due to network failure', async () => {
+    const user = userEvent.setup();
+    setToken(bobUser.token);
+    mswServer.use(
+      http.get('http://api.test/api/user', () => HttpResponse.json({ user: bobUser })),
+      http.get('http://api.test/api/articles/test-article-1', () => HttpResponse.json({ article: sampleArticle })),
+      http.get('http://api.test/api/articles/test-article-1/comments', () => HttpResponse.json({ comments: [] })),
+      http.post('http://api.test/api/articles/test-article-1/comments', () => HttpResponse.error()),
+    );
+
+    renderArticleRoute();
+
+    await user.type(await screen.findByPlaceholderText('Write a comment...'), 'Offline comment');
+    await user.click(screen.getByRole('button', { name: 'Post Comment' }));
+
+    expect(await screen.findByText(/Unable to connect/i)).toBeInTheDocument();
   });
 
   it('renders only article error card without comments section when article returns 404', async () => {

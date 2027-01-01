@@ -1,4 +1,4 @@
-import type { ActionResult } from '~shared/api/action-result';
+import type { ActionResult, ErrorFields } from '~shared/api/action-result';
 import { isApiTransportError as isBaseApiTransportError } from '~shared/api/auth-fetch';
 import type { ApiTransportError } from '~shared/api/auth-fetch';
 import { clearToken } from '~shared/api/auth-storage';
@@ -18,53 +18,46 @@ export function clearSessionOnUnauthorized(error: unknown): never {
   throw error;
 }
 
-export function handleApiError<TSuccess extends object = Record<string, never>>(
-  error: unknown,
-): ActionResult<TSuccess> | never {
-  if (isApiTransportError(error)) {
-    const { status } = error;
-
-    if (status === 401) {
-      clearToken();
-      queryClient.clear();
-      throw new Response('Your token is invalid or expired. Please log in again.', { status });
-    }
-
-    if (status === 422 || status === 403) {
-      return {
-        ok: false,
-        errors: error.info?.errors ?? { body: ['Something went wrong.'] },
-      };
-    }
-
-    throw new Response(null, { status: status ?? 500 });
-  }
-
-  throw error;
+function hasStructuredErrors(errors: unknown): errors is ErrorFields {
+  return (
+    Boolean(errors) &&
+    typeof errors === 'object' &&
+    Object.values(errors as Record<string, unknown>).some(
+      (messages) => Array.isArray(messages) && messages.some((message) => typeof message === 'string'),
+    )
+  );
 }
 
-export function handleInlineActionError<TSuccess extends object = Record<string, never>>(
+export function handleApiError<TSuccess extends object = Record<string, never>>(
   error: unknown,
-): ActionResult<TSuccess> | never {
+): ActionResult<TSuccess> {
   if (isApiTransportError(error)) {
     const { status } = error;
 
-    if (status === 401) {
-      clearToken();
-      queryClient.clear();
-      throw new Response('Your token is invalid or expired. Please log in again.', { status });
-    }
-
-    if (error.info?.errors && Object.keys(error.info.errors).length > 0) {
+    if (hasStructuredErrors(error.info?.errors)) {
       return {
         ok: false,
         errors: error.info.errors,
       };
     }
 
+    if (status === 401) {
+      return {
+        ok: false,
+        errors: { body: ['Unauthorized. Please sign in again.'] },
+      };
+    }
+
     return {
       ok: false,
       errors: { body: [status ? `Request failed (${status}).` : 'Something went wrong.'] },
+    };
+  }
+
+  if (error instanceof TypeError) {
+    return {
+      ok: false,
+      errors: { body: ['Unable to connect to the server. Please try again.'] },
     };
   }
 
@@ -79,4 +72,10 @@ export function handleInlineActionError<TSuccess extends object = Record<string,
     ok: false,
     errors: { body: ['Something went wrong.'] },
   };
+}
+
+export function handleInlineActionError<TSuccess extends object = Record<string, never>>(
+  error: unknown,
+): ActionResult<TSuccess> {
+  return handleApiError<TSuccess>(error);
 }

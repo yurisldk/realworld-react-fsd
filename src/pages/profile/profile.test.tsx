@@ -8,6 +8,7 @@ import { queryClient } from '~shared/api/queryClient';
 import { loadUserMiddleware } from '~shared/lib/react-router/loadUserMiddleware';
 import { requireAuthMiddleware } from '~shared/lib/react-router/requireAuthMiddleware';
 import { mswServer } from '~shared/lib/test/msw-server';
+import { DEFAULT_AVATAR_URL } from '~shared/ui/user-avatar/user-avatar.ui';
 import { articleFavoriteToggleAction } from './actions/article-favorite-toggle.action';
 import { profileFollowToggleAction } from './actions/profile-follow-toggle.action';
 import { profilePageLoader } from './profile.loader';
@@ -25,7 +26,7 @@ const aliceUser = {
 const bobProfile = {
   username: 'bob',
   bio: null,
-  image: '',
+  image: null,
   following: false,
 };
 
@@ -52,9 +53,17 @@ function renderProfileRoute(initialEntry: string) {
           { path: '/settings', element: <div>Settings destination</div> },
           {
             path: '/profile/:username',
-            loader: profilePageLoader,
-            Component: ProfilePage,
             children: [
+              {
+                index: true,
+                loader: profilePageLoader,
+                Component: ProfilePage,
+              },
+              {
+                path: profilePaths.favorites,
+                loader: profilePageLoader,
+                Component: ProfilePage,
+              },
               {
                 path: profilePaths.followToggle,
                 middleware: [requireAuthMiddleware],
@@ -73,7 +82,7 @@ function renderProfileRoute(initialEntry: string) {
     { initialEntries: [initialEntry] },
   );
 
-  return render(<RouterProvider router={router} />);
+  return { router, ...render(<RouterProvider router={router} />) };
 }
 
 describe('ProfilePage', () => {
@@ -91,7 +100,7 @@ describe('ProfilePage', () => {
     mswServer.close();
   });
 
-  it('shows Edit Profile Settings on own profile and canonicalizes spoofed author query param', async () => {
+  it('shows Edit Profile Settings on own profile and canonicalizes spoofed author query param to clean URL', async () => {
     let observedAuthorParam: string | null = null;
     setToken(aliceUser.token);
     mswServer.use(
@@ -112,14 +121,16 @@ describe('ProfilePage', () => {
       }),
     );
 
-    renderProfileRoute('/profile/alice?author=bob');
+    const { router } = renderProfileRoute('/profile/alice?author=bob');
 
     expect(await screen.findByRole('link', { name: /Edit Profile Settings/i })).toHaveAttribute('href', '/settings');
     expect(await screen.findByText('No articles are here... yet.')).toBeInTheDocument();
     expect(observedAuthorParam).toBe('alice');
+    expect(router.state.location.pathname).toBe('/profile/alice');
+    expect(router.state.location.search).toBe('');
   });
 
-  it('supports optimistic follow toggle, tab switching, and out-of-range pagination empty state', async () => {
+  it('renders default avatar for null image, toggles follow, and switches to /profile/:username/favorites', async () => {
     const user = userEvent.setup();
     let isFollowingBob = false;
 
@@ -150,16 +161,37 @@ describe('ProfilePage', () => {
       }),
     );
 
-    renderProfileRoute('/profile/bob?limit=10&offset=20&author=bob');
+    const { router } = renderProfileRoute('/profile/bob?offset=20');
 
     expect(await screen.findByText('No articles are here... yet.')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: '1' })).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: 'bob' })).toHaveAttribute('src', DEFAULT_AVATAR_URL);
+    expect(screen.getByRole('link', { name: '1' })).toHaveAttribute('href', '/profile/bob');
 
     await user.click(screen.getByRole('button', { name: 'Follow user' }));
     expect(await screen.findByRole('button', { name: 'Unfollow user' })).toBeInTheDocument();
 
     await user.click(screen.getByRole('link', { name: 'Favorited Articles' }));
     expect(await screen.findByRole('heading', { name: 'Favorited Post' })).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe('/profile/bob/favorites');
+    expect(router.state.location.search).toBe('');
+  });
+
+  it('canonicalizes legacy ?favorited query param to /profile/:username/favorites', async () => {
+    mswServer.use(
+      http.get('http://api.test/api/profiles/bob', () => HttpResponse.json({ profile: bobProfile })),
+      http.get('http://api.test/api/articles', () =>
+        HttpResponse.json({
+          articles: [{ ...bobArticle, slug: 'fav-post', title: 'Favorited Post' }],
+          articlesCount: 1,
+        }),
+      ),
+    );
+
+    const { router } = renderProfileRoute('/profile/bob?favorited=bob');
+
+    expect(await screen.findByRole('heading', { name: 'Favorited Post' })).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe('/profile/bob/favorites');
+    expect(router.state.location.search).toBe('');
   });
 
   it('redirects guest to /login when clicking Follow and renders independent error cards on failure', async () => {
@@ -171,7 +203,7 @@ describe('ProfilePage', () => {
       ),
     );
 
-    renderProfileRoute('/profile/bob?limit=10&offset=0&author=bob');
+    renderProfileRoute('/profile/bob');
 
     expect(await screen.findByText('Could not load profile feed')).toBeInTheDocument();
     expect(screen.getByText('Feed unavailable')).toBeInTheDocument();

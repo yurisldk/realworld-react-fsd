@@ -56,18 +56,25 @@ describe('home.state', () => {
   });
 
   describe('toHomeSearch and navigation links', () => {
-    it('serializes pagination and active filter deterministically', () => {
-      expect(toHomeSearch({ limit: 10, offset: 20 })).toBe('?limit=10&offset=20');
-      expect(toHomeSearch({ limit: 10, offset: 0, feed: 'personal' })).toBe('?limit=10&offset=0&feed=personal');
-      expect(toHomeSearch({ limit: 10, offset: 0, tag: 'react' })).toBe('?limit=10&offset=0&tag=react');
+    it('omits default limit and offset while serializing non-default pagination and active filters', () => {
+      expect(toHomeSearch({ limit: 10, offset: 0 })).toBe('');
+      expect(toHomeSearch({ limit: 10, offset: 20 })).toBe('?offset=20');
+      expect(toHomeSearch({ limit: 20, offset: 0 })).toBe('?limit=20');
+      expect(toHomeSearch({ limit: 10, offset: 0, feed: 'personal' })).toBe('?feed=personal');
+      expect(toHomeSearch({ limit: 10, offset: 0, tag: 'react' })).toBe('?tag=react');
     });
 
     it('resets offset to 0 when switching feeds or selecting a tag', () => {
-      const current = { limit: 20, offset: 40, tag: 'old' };
+      const defaultLimit = { limit: 10, offset: 40, tag: 'old' };
+      const customLimit = { limit: 20, offset: 40, tag: 'old' };
 
-      expect(getGlobalFeedLink(current)).toBe('?limit=20&offset=0');
-      expect(getPersonalFeedLink(current)).toBe('?limit=20&offset=0&feed=personal');
-      expect(getTagFeedLink({ limit: 20, offset: 40, feed: 'personal' }, 'ts')).toBe('?limit=20&offset=0&tag=ts');
+      expect(getGlobalFeedLink(defaultLimit)).toBe('');
+      expect(getPersonalFeedLink(defaultLimit)).toBe('?feed=personal');
+      expect(getTagFeedLink(defaultLimit, 'ts')).toBe('?tag=ts');
+
+      expect(getGlobalFeedLink(customLimit)).toBe('?limit=20');
+      expect(getPersonalFeedLink(customLimit)).toBe('?limit=20&feed=personal');
+      expect(getTagFeedLink({ limit: 20, offset: 40, feed: 'personal' }, 'ts')).toBe('?limit=20&tag=ts');
     });
 
     it('computes mutually exclusive active navigation flags', () => {

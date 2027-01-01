@@ -1,4 +1,6 @@
-import { Suspense } from 'react';
+import { Suspense, useState } from 'react';
+import type { KeyboardEvent } from 'react';
+import { IoClose } from 'react-icons/io5';
 import { Await, Form, useActionData, useLoaderData, useNavigation } from 'react-router';
 import type { SingleArticleResponse } from '~shared/api/generated/schemas/singleArticleResponse.zod';
 import { AsyncErrorCard } from '~shared/ui/async-error-card/async-error-card.ui';
@@ -7,6 +9,7 @@ import { Spinner } from '~shared/ui/spinner/spinner.ui';
 import type { ArticleCreateActionData } from './actions/article-create.action';
 import type { ArticleUpdateActionData } from './actions/article-update.action';
 import type { EditorPageLoaderData } from './editor.loader';
+import * as styles from './editor.module.css';
 
 export function EditorCreatePage() {
   return <EditorForm />;
@@ -33,10 +36,32 @@ function EditorForm({ article }: EditorFormProps) {
   const navigation = useNavigation();
   const isSubmitting = navigation.state !== 'idle';
 
+  const [tags, setTags] = useState<string[]>(() => article?.tagList ?? []);
+  const [tagInput, setTagInput] = useState('');
+
   const title = article?.title ?? '';
   const description = article?.description ?? '';
   const body = article?.body ?? '';
-  const tagListText = article?.tagList?.join(' ') ?? '';
+
+  const handleTagKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
+    if (event.key !== 'Enter') {
+      return;
+    }
+
+    event.preventDefault();
+    const nextTag = tagInput.trim();
+    if (!nextTag) {
+      setTagInput('');
+      return;
+    }
+
+    setTags((prevTags) => (prevTags.includes(nextTag) ? prevTags : [...prevTags, nextTag]));
+    setTagInput('');
+  };
+
+  const handleRemoveTag = (tagToRemove: string) => {
+    setTags((prevTags) => prevTags.filter((tag) => tag !== tagToRemove));
+  };
 
   return (
     <div className="editor-page">
@@ -45,7 +70,7 @@ function EditorForm({ article }: EditorFormProps) {
           <div className="col-md-10 offset-md-1 col-xs-12">
             {actionData && !actionData.ok && <ErrorMessages errors={actionData.errors} />}
 
-            <Form method="POST">
+            <Form method="POST" noValidate>
               <fieldset disabled={isSubmitting}>
                 <fieldset className="form-group">
                   <input
@@ -81,10 +106,29 @@ function EditorForm({ article }: EditorFormProps) {
                   <input
                     className="form-control"
                     type="text"
-                    name="tagList"
+                    name="tagInput"
                     placeholder="Enter tags"
-                    defaultValue={tagListText}
+                    value={tagInput}
+                    onChange={(event) => setTagInput(event.target.value)}
+                    onKeyDown={handleTagKeyDown}
                   />
+                  <div className="tag-list">
+                    {tags.map((tag) => (
+                      <span key={tag} className="tag-default tag-pill">
+                        <button
+                          type="button"
+                          className={styles.tagRemoveButton}
+                          aria-label={`Remove tag ${tag}`}
+                          disabled={isSubmitting}
+                          onClick={() => handleRemoveTag(tag)}
+                        >
+                          <IoClose size={12} />
+                        </button>
+                        {tag}
+                        <input type="hidden" name="tagList" value={tag} />
+                      </span>
+                    ))}
+                  </div>
                 </fieldset>
                 <button className="btn btn-lg pull-xs-right btn-primary" type="submit" disabled={isSubmitting}>
                   Publish Article

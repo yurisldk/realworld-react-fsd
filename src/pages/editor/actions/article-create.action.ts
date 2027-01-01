@@ -5,19 +5,17 @@ import { CreateArticleBody } from '~shared/api/generated/schemas/createArticleBo
 import { handleApiError } from '~shared/api/handleApiError';
 import { validateSchema } from '~shared/api/validateSchema';
 
-function parseTags(value: FormDataEntryValue | null) {
-  if (!value) {
-    return undefined;
-  }
+function parseTags(formData: FormData) {
+  const pillTags = formData
+    .getAll('tagList')
+    .filter((entry): entry is string => typeof entry === 'string')
+    .map((tag) => tag.trim())
+    .filter(Boolean);
 
-  const tags = Array.from(
-    new Set(
-      String(value)
-        .split(/[\s,]+/)
-        .map((tag) => tag.trim())
-        .filter(Boolean),
-    ),
-  );
+  const rawPendingTag = formData.get('tagInput');
+  const pendingTag = typeof rawPendingTag === 'string' ? rawPendingTag.trim() : '';
+
+  const tags = Array.from(new Set(pendingTag ? [...pillTags, pendingTag] : pillTags));
 
   return tags.length > 0 ? tags : undefined;
 }
@@ -41,7 +39,7 @@ export async function articleCreateAction({ request }: ActionFunctionArgs) {
   }
 
   const validation = validateSchema(CreateArticleBody, {
-    article: { title, description, body, tagList: parseTags(fields.tagList) },
+    article: { title, description, body, tagList: parseTags(formData) },
   });
 
   if (!validation.ok) {

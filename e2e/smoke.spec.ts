@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 import { createArticleApi, registerUserApi, resetDb, trackRuntimeErrors } from './support/backend';
 
 test.describe('RealWorld E2E Smoke Suite', () => {
-  test('1. deep-link SPA reload and 404 routing', async ({ page, request }) => {
+  test('1. deep-link SPA reload, markdown XSS safety, default avatar, and 404 routing', async ({ page, request }) => {
     await resetDb(request);
     const { pageErrors, consoleErrors } = trackRuntimeErrors(page);
 
@@ -14,17 +14,29 @@ test.describe('RealWorld E2E Smoke Suite', () => {
     const targetArticle = await createArticleApi(request, author.token, {
       title: 'Deep Link Article',
       description: 'Testing direct navigation and reloads',
-      body: 'Deep link content body.',
+      body: '## Markdown Heading\n\nSafe **bold** text <script>window.__xssFired = true</script>',
       tagList: ['routing'],
     });
 
     await page.goto(`/article/${targetArticle.slug}`);
     await expect(page.getByRole('heading', { name: targetArticle.title })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 2, name: 'Markdown Heading' })).toBeVisible();
+    await expect(page.locator('.article-content strong')).toHaveText('bold');
+    const xssFired = await page.evaluate(() => Boolean((window as unknown as { __xssFired?: boolean }).__xssFired));
+    expect(xssFired).toBe(false);
+    await expect(page.getByRole('img', { name: author.username }).first()).toHaveAttribute(
+      'src',
+      '/default-avatar.svg',
+    );
     await page.reload();
     await expect(page.getByRole('heading', { name: targetArticle.title })).toBeVisible();
 
     await page.goto(`/profile/${author.username}`);
     await expect(page.getByRole('heading', { name: author.username })).toBeVisible();
+    await expect(page.getByRole('img', { name: author.username }).first()).toHaveAttribute(
+      'src',
+      '/default-avatar.svg',
+    );
     await page.reload();
     await expect(page.getByRole('heading', { name: author.username })).toBeVisible();
 
@@ -33,13 +45,14 @@ test.describe('RealWorld E2E Smoke Suite', () => {
     await expect(page.getByRole('heading', { name: 'Page not found' })).toBeVisible();
 
     await page.getByRole('link', { name: 'Go back home' }).click();
+    await expect(page).toHaveURL(/\/$/);
     await expect(page.getByRole('heading', { name: 'conduit' })).toBeVisible();
 
     expect(pageErrors).toEqual([]);
     expect(consoleErrors).toEqual([]);
   });
 
-  test('2. auth lifecycle, settings update without password, reload persistence, and logout', async ({
+  test('2. auth lifecycle, settings redirect to profile, reload persistence, and logout to home', async ({
     page,
     request,
   }) => {
@@ -52,8 +65,11 @@ test.describe('RealWorld E2E Smoke Suite', () => {
     await page.getByPlaceholder('Password').fill('secret123');
     await page.getByRole('button', { name: 'Sign up' }).click();
 
-    await expect(page).toHaveURL(/\/settings$/);
+    await expect(page).toHaveURL(/\/$/);
     await expect(page.getByRole('link', { name: /e2e_alice/i })).toBeVisible();
+
+    await page.getByRole('link', { name: /Settings/i }).click();
+    await expect(page).toHaveURL(/\/settings$/);
 
     const bioInput = page.getByPlaceholder('Short bio about you');
     await bioInput.fill('E2E bio without password');
@@ -64,26 +80,32 @@ test.describe('RealWorld E2E Smoke Suite', () => {
     const updateResponse = await updateResponsePromise;
     expect(updateResponse.status()).toBe(200);
 
-    await page.reload();
-    await expect(page.getByPlaceholder('Short bio about you')).toHaveValue('E2E bio without password');
+    await expect(page).toHaveURL(/\/profile\/e2e_alice$/);
+    await expect(page.getByText('E2E bio without password')).toBeVisible();
 
+    await page.reload();
+    await expect(page.getByText('E2E bio without password')).toBeVisible();
+
+    await page.getByRole('link', { name: 'Settings', exact: true }).click();
     await page.getByRole('button', { name: 'Or click here to logout.' }).click();
-    await expect(page).toHaveURL(/\/login$/);
+    await expect(page).toHaveURL(/\/$/);
     await expect(page.getByRole('link', { name: 'Sign in' })).toBeVisible();
 
+    await page.getByRole('link', { name: 'Sign in' }).click();
     await page.getByPlaceholder('Email').fill('e2e_alice@example.com');
     await page.getByPlaceholder('Password').fill('wrong-password');
     await page.getByRole('button', { name: 'Sign in' }).click();
-    await expect(page.getByText('email or password is invalid')).toBeVisible();
+    await expect(page.getByText('credentials invalid')).toBeVisible();
 
     await page.getByPlaceholder('Password').fill('secret123');
     await page.getByRole('button', { name: 'Sign in' }).click();
-    await expect(page).toHaveURL(/\/settings$/);
+    await expect(page).toHaveURL(/\/$/);
+    await expect(page.getByRole('link', { name: /e2e_alice/i })).toBeVisible();
 
     expect(pageErrors).toEqual([]);
   });
 
-  test('3. article CRUD lifecycle including clearing tags on edit', async ({ page, request }) => {
+  test('3. article CRUD lifecycle with tag pills including clearing tags on edit', async ({ page, request }) => {
     await resetDb(request);
     const { pageErrors, consoleErrors } = trackRuntimeErrors(page);
 
@@ -92,16 +114,22 @@ test.describe('RealWorld E2E Smoke Suite', () => {
     await page.getByPlaceholder('Email').fill('e2e_author@example.com');
     await page.getByPlaceholder('Password').fill('secret123');
     await page.getByRole('button', { name: 'Sign up' }).click();
-    await expect(page).toHaveURL(/\/settings$/);
+    await expect(page).toHaveURL(/\/$/);
 
     await page.getByRole('link', { name: /New Article/i }).click();
     await page.getByPlaceholder('Article Title').fill('Playwright Smoke Article');
     await page.getByPlaceholder("What's this article about?").fill('Testing full CRUD');
     await page.getByPlaceholder('Write your article (in markdown)').fill('Article content body.');
-    await page.getByPlaceholder('Enter tags').fill('playwright, smoke');
+    const tagInput = page.getByPlaceholder('Enter tags');
+    await tagInput.fill('playwright');
+    await tagInput.press('Enter');
+    await tagInput.fill('smoke');
+    await tagInput.press('Enter');
+    await expect(page.getByRole('button', { name: 'Remove tag playwright' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Remove tag smoke' })).toBeVisible();
     await page.getByRole('button', { name: 'Publish Article' }).click();
 
-    await expect(page).toHaveURL(/\/article\/Playwright-Smoke-Article-/);
+    await expect(page).toHaveURL(/\/article\/playwright-smoke-article-/i);
     await expect(page.getByRole('heading', { name: 'Playwright Smoke Article' })).toBeVisible();
     await expect(page.getByText('playwright', { exact: true })).toBeVisible();
     await expect(page.getByText('smoke', { exact: true })).toBeVisible();
@@ -113,13 +141,14 @@ test.describe('RealWorld E2E Smoke Suite', () => {
       .getByRole('link', { name: /Edit Article/i })
       .first()
       .click();
-    await expect(page).toHaveURL(/\/editor\/Playwright-Smoke-Article-/);
+    await expect(page).toHaveURL(/\/editor\/playwright-smoke-article-/i);
 
     await page.getByPlaceholder('Article Title').fill('Updated Smoke Article');
-    await page.getByPlaceholder('Enter tags').fill('');
+    await page.getByRole('button', { name: 'Remove tag playwright' }).click();
+    await page.getByRole('button', { name: 'Remove tag smoke' }).click();
     await page.getByRole('button', { name: 'Publish Article' }).click();
 
-    await expect(page).toHaveURL(/\/article\/Updated-Smoke-Article-/);
+    await expect(page).toHaveURL(/\/article\/updated-smoke-article-/i);
     await expect(page.getByRole('heading', { name: 'Updated Smoke Article' })).toBeVisible();
     await expect(page.getByText('playwright', { exact: true })).toHaveCount(0);
 
@@ -131,14 +160,14 @@ test.describe('RealWorld E2E Smoke Suite', () => {
       .getByRole('button', { name: /Delete Article/i })
       .first()
       .click();
-    await expect(page).toHaveURL(/\/\?limit=10&offset=0$/);
+    await expect(page).toHaveURL(/\/$/);
     await expect(page.getByText('No articles are here... yet.')).toBeVisible();
 
     expect(pageErrors).toEqual([]);
     expect(consoleErrors).toEqual([]);
   });
 
-  test('4. follow author, Your Feed, favorite article, and Profile Favorited tab persistence', async ({
+  test('4. follow author, Your Feed, favorite article, and /profile/:username/favorites persistence', async ({
     page,
     request,
   }) => {
@@ -162,7 +191,7 @@ test.describe('RealWorld E2E Smoke Suite', () => {
     await page.getByPlaceholder('Email').fill('e2e_reader@example.com');
     await page.getByPlaceholder('Password').fill('secret123');
     await page.getByRole('button', { name: 'Sign up' }).click();
-    await expect(page).toHaveURL(/\/settings$/);
+    await expect(page).toHaveURL(/\/$/);
 
     await page.goto(`/profile/${author.username}`);
     await page.getByRole('button', { name: 'Follow user' }).click();
@@ -182,6 +211,7 @@ test.describe('RealWorld E2E Smoke Suite', () => {
 
     await page.goto('/profile/e2e_reader');
     await page.getByRole('link', { name: 'Favorited Articles' }).click();
+    await expect(page).toHaveURL(/\/profile\/e2e_reader\/favorites$/);
     await expect(page.getByRole('heading', { name: article.title })).toBeVisible();
 
     await page.reload();
@@ -214,9 +244,8 @@ test.describe('RealWorld E2E Smoke Suite', () => {
     await page.getByPlaceholder('Email').fill('e2e_commenter@example.com');
     await page.getByPlaceholder('Password').fill('secret123');
     await page.getByRole('button', { name: 'Sign up' }).click();
-    await expect(page).toHaveURL(/\/settings$/);
+    await expect(page).toHaveURL(/\/$/);
 
-    await page.getByRole('link', { name: 'Home' }).click();
     await page.locator('[data-test="article-preview"] .preview-link').first().click();
     await expect(page).toHaveURL(/\/article\//);
 
@@ -240,7 +269,7 @@ test.describe('RealWorld E2E Smoke Suite', () => {
     expect(consoleErrors).toEqual([]);
   });
 
-  test('6. guest access control and expired-token recovery', async ({ page, request }) => {
+  test('6. guest access control and expired-token recovery via jwtToken', async ({ page, request }) => {
     await resetDb(request);
     const { pageErrors } = trackRuntimeErrors(page);
 
@@ -270,14 +299,14 @@ test.describe('RealWorld E2E Smoke Suite', () => {
     await expect(page).toHaveURL(/\/login$/);
 
     await page.evaluate(() => {
-      window.localStorage.setItem('realworld-auth-token', 'invalid.jwt.token');
+      window.localStorage.setItem('jwtToken', 'invalid.jwt.token');
     });
 
     await page.goto('/');
     await expect(page.getByRole('heading', { name: 'conduit' })).toBeVisible();
     await expect(page.getByRole('link', { name: 'Sign in' })).toBeVisible();
 
-    const storedToken = await page.evaluate(() => window.localStorage.getItem('realworld-auth-token'));
+    const storedToken = await page.evaluate(() => window.localStorage.getItem('jwtToken'));
     expect(storedToken).toBeNull();
 
     await page.goto('/settings');

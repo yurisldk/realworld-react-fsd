@@ -20,7 +20,7 @@ export function LoginPage() {
 
             {actionData && !actionData.ok && <ErrorMessages errors={actionData.errors} />}
 
-            <Form method="POST">
+            <Form method="POST" noValidate>
               <fieldset disabled={isSubmitting}>
                 <fieldset className="form-group">
                   <input

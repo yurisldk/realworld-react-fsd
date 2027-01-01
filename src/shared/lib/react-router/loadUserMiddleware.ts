@@ -4,9 +4,28 @@ import {
   getGetCurrentUserQueryOptions,
   getGetCurrentUserQueryKey,
 } from '~shared/api/generated/fetch/user-and-authentication/user-and-authentication';
+import type { UserResponse } from '~shared/api/generated/schemas/userResponse.zod';
 import { isApiTransportError } from '~shared/api/handleApiError';
 import { queryClient } from '~shared/api/queryClient';
-import { userContext } from './userContext';
+import { authStatusContext, userContext } from './userContext';
+
+function isValidUserResponse(data: unknown): data is UserResponse {
+  if (!data || typeof data !== 'object' || !('user' in data)) {
+    return false;
+  }
+
+  const { user } = data as { user?: unknown };
+  if (!user || typeof user !== 'object') {
+    return false;
+  }
+
+  const { token, username } = user as { token?: unknown; username?: unknown };
+  return typeof token === 'string' && token.length > 0 && typeof username === 'string' && username.length > 0;
+}
+
+function isClientAuthError(error: unknown) {
+  return isApiTransportError(error) && error.status !== undefined && error.status >= 400 && error.status < 500;
+}
 
 export const loadUserMiddleware: MiddlewareFunction = async ({ request, context }, next) => {
   const token = getToken();
@@ -14,6 +33,7 @@ export const loadUserMiddleware: MiddlewareFunction = async ({ request, context 
   if (!token) {
     queryClient.removeQueries({ queryKey: getGetCurrentUserQueryKey() });
     context.set(userContext, null);
+    context.set(authStatusContext, 'guest');
     return next();
   }
 
@@ -30,17 +50,29 @@ export const loadUserMiddleware: MiddlewareFunction = async ({ request, context 
       )
       .then((response) => response.data);
 
-    setToken(data.user.token);
-    context.set(userContext, data);
-  } catch (error) {
-    if (isApiTransportError(error) && error.status === 401) {
-      clearToken();
-      queryClient.clear();
+    if (!isValidUserResponse(data)) {
+      queryClient.removeQueries({ queryKey: getGetCurrentUserQueryKey() });
       context.set(userContext, null);
+      context.set(authStatusContext, 'unavailable');
       return next();
     }
 
-    throw error;
+    setToken(data.user.token);
+    context.set(userContext, data);
+    context.set(authStatusContext, 'authenticated');
+  } catch (error) {
+    if (isClientAuthError(error)) {
+      clearToken();
+      queryClient.clear();
+      context.set(userContext, null);
+      context.set(authStatusContext, 'guest');
+      return next();
+    }
+
+    queryClient.removeQueries({ queryKey: getGetCurrentUserQueryKey() });
+    context.set(userContext, null);
+    context.set(authStatusContext, 'unavailable');
+    return next();
   }
 
   return next();

@@ -22,7 +22,8 @@ export async function homePageLoader({ request, context }: LoaderFunctionArgs) {
       : parsedSearchParams;
 
   const nextSearch = toHomeSearch(normalizedSearchParams);
-  if (`?${searchParams.toString()}` !== nextSearch) {
+  const currentSearch = searchParams.toString() ? `?${searchParams.toString()}` : '';
+  if (currentSearch !== nextSearch) {
     throw replace(`${pathname}${nextSearch}${hash}`);
   }
 

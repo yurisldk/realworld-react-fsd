@@ -1,11 +1,13 @@
 import { IoCreateOutline, IoSettingsSharp } from 'react-icons/io5';
-import { useLoaderData, Outlet, NavLink } from 'react-router';
+import { NavLink, Outlet, useLoaderData, useRevalidator } from 'react-router';
 import type { UserResponse } from '~shared/api/generated/schemas/userResponse.zod';
 import { GlobalProgressBar } from '~shared/ui/global-progress-bar/global-progress-bar.ui';
-import { AppLoaderData } from './app.loader';
+import { UserAvatar } from '~shared/ui/user-avatar/user-avatar.ui';
+import type { AppLoaderData } from './app.loader';
 
 export function Layout() {
-  const { userData } = useLoaderData<AppLoaderData>();
+  const { userData, authStatus } = useLoaderData<AppLoaderData>();
+  const revalidator = useRevalidator();
   const { user } = userData || {};
 
   return (
@@ -22,6 +24,18 @@ export function Layout() {
                 Home
               </NavLink>
             </li>
+            {authStatus === 'unavailable' && (
+              <li className="nav-item">
+                <button
+                  type="button"
+                  className="btn btn-sm btn-outline-secondary"
+                  onClick={() => revalidator.revalidate()}
+                  disabled={revalidator.state !== 'idle'}
+                >
+                  Retry session
+                </button>
+              </li>
+            )}
             {user ? <UserLinks user={user} /> : <GuestLinks />}
           </ul>
         </div>
@@ -32,13 +46,7 @@ export function Layout() {
           <NavLink className="logo-font" to="/">
             conduit
           </NavLink>
-          <span className="attribution">
-            An interactive learning project from{' '}
-            <a href="https://thinkster.io" target="_blank" rel="noreferrer">
-              Thinkster
-            </a>
-            . Code &amp; design licensed under MIT.
-          </span>
+          <span className="attribution">An interactive learning project. Code &amp; design licensed under MIT.</span>
         </div>
       </footer>
     </>
@@ -66,7 +74,7 @@ function UserLinks({ user }: UserLinksProps) {
       </li>
       <li className="nav-item">
         <NavLink className="nav-link" to={`/profile/${username}`}>
-          {image && <img className="user-pic" src={image} alt={username} />} {username}
+          <UserAvatar className="user-pic" image={image} alt={username} /> {username}
         </NavLink>
       </li>
     </>

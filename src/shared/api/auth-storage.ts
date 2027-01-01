@@ -1,4 +1,4 @@
-const TOKEN_STORAGE_KEY = 'realworld-auth-token';
+const TOKEN_STORAGE_KEY = 'jwtToken';
 
 function canUseStorage() {
   return typeof window !== 'undefined' && typeof window.localStorage !== 'undefined';

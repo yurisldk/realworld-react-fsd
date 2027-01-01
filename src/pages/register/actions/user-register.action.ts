@@ -15,15 +15,15 @@ export async function userRegisterAction({ request }: ActionFunctionArgs) {
   const rawFields = Object.fromEntries(formData);
   const username = typeof rawFields.username === 'string' ? rawFields.username.trim() : '';
   const email = typeof rawFields.email === 'string' ? rawFields.email.trim() : '';
-  const password = typeof rawFields.password === 'string' ? rawFields.password.trim() : '';
+  const password = typeof rawFields.password === 'string' ? rawFields.password : '';
 
-  if (!username || !email || !password) {
+  if (!username || !email || !password.trim()) {
     return {
       ok: false as const,
       errors: {
         ...(!username ? { username: ["can't be blank"] } : {}),
         ...(!email ? { email: ["can't be blank"] } : {}),
-        ...(!password ? { password: ["can't be blank"] } : {}),
+        ...(!password.trim() ? { password: ["can't be blank"] } : {}),
       },
     };
   }
@@ -38,7 +38,7 @@ export async function userRegisterAction({ request }: ActionFunctionArgs) {
     const response = await createUser(validation.data, { signal: request.signal });
     setToken(response.data.user.token);
     queryClient.setQueryData(getGetCurrentUserQueryKey(), { ...response, status: 200 });
-    return redirect('/settings');
+    return redirect('/');
   } catch (error) {
     return handleApiError(error);
   }

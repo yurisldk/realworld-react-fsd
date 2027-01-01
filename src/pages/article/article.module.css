@@ -1,0 +1,21 @@
+.deleteCommentButton {
+  display: inline-flex;
+  align-items: center;
+  margin-left: 5px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  opacity: 0.6;
+  cursor: pointer;
+}
+
+.deleteCommentButton:hover,
+.deleteCommentButton:focus {
+  opacity: 1;
+}
+
+.deleteCommentButton:disabled {
+  cursor: not-allowed;
+  opacity: 0.35;
+}

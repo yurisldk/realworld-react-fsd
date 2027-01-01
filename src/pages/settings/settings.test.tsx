@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { createMemoryRouter, RouterProvider } from 'react-router';
@@ -19,7 +19,7 @@ const currentUser = {
   token: 'alice-jwt',
   username: 'alice',
   bio: null,
-  image: 'https://example.com/alice.png',
+  image: null,
 };
 
 function renderSettingsRoute() {
@@ -28,7 +28,9 @@ function renderSettingsRoute() {
       {
         middleware: [loadUserMiddleware],
         children: [
+          { path: '/', element: <div>Home destination</div> },
           { path: '/login', element: <div>Login destination</div> },
+          { path: '/profile/:username', element: <div>Profile destination</div> },
           {
             path: '/settings',
             middleware: [requireAuthMiddleware],
@@ -46,7 +48,7 @@ function renderSettingsRoute() {
     { initialEntries: ['/settings'] },
   );
 
-  return render(<RouterProvider router={router} />);
+  return { router, ...render(<RouterProvider router={router} />) };
 }
 
 describe('SettingsPage', () => {
@@ -70,7 +72,7 @@ describe('SettingsPage', () => {
     expect(await screen.findByText('Login destination')).toBeInTheDocument();
   });
 
-  it('loads current user with null bio and omits empty password when updating settings', async () => {
+  it('loads null image/bio, renders text image input and single submit button, omits empty password, and redirects to profile', async () => {
     const user = userEvent.setup();
     let capturedBody: unknown = null;
 
@@ -89,22 +91,26 @@ describe('SettingsPage', () => {
       }),
     );
 
-    renderSettingsRoute();
+    const { router } = renderSettingsRoute();
 
-    const bioInput = await screen.findByPlaceholderText('Short bio about you');
+    const imageInput = await screen.findByPlaceholderText('URL of profile picture');
+    const bioInput = screen.getByPlaceholderText('Short bio about you');
+    expect(imageInput).toHaveAttribute('type', 'text');
+    expect(imageInput).toHaveValue('');
     expect(bioInput).toHaveValue('');
     expect(screen.getByPlaceholderText('Username')).toHaveValue('alice');
+    expect(document.querySelectorAll('button[type="submit"]')).toHaveLength(1);
+    expect(screen.getByRole('button', { name: 'Or click here to logout.' })).toHaveAttribute('type', 'button');
 
     await user.type(bioInput, 'Updated bio');
     await user.click(screen.getByRole('button', { name: 'Update Settings' }));
 
-    await waitFor(() => {
-      expect(getToken()).toBe('refreshed-jwt');
-      expect(screen.getByRole('button', { name: 'Update Settings' })).toBeEnabled();
-    });
+    expect(await screen.findByText('Profile destination')).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe('/profile/alice');
+    expect(getToken()).toBe('refreshed-jwt');
     expect(capturedBody).toEqual({
       user: {
-        image: 'https://example.com/alice.png',
+        image: '',
         username: 'alice',
         bio: 'Updated bio',
         email: 'alice@example.com',
@@ -112,7 +118,7 @@ describe('SettingsPage', () => {
     });
   });
 
-  it('sends new password when provided and clears the password input after success', async () => {
+  it('preserves valid password characters and redirects to updated username profile', async () => {
     const user = userEvent.setup();
     let capturedBody: unknown = null;
 
@@ -121,43 +127,56 @@ describe('SettingsPage', () => {
       http.get('http://api.test/api/user', () => HttpResponse.json({ user: currentUser })),
       http.put('http://api.test/api/user', async ({ request }) => {
         capturedBody = await request.json();
-        return HttpResponse.json({ user: currentUser });
+        return HttpResponse.json({ user: { ...currentUser, username: 'alice_new' } });
       }),
     );
 
-    renderSettingsRoute();
+    const { router } = renderSettingsRoute();
 
     const passwordInput = await screen.findByPlaceholderText('New Password');
-    await user.type(passwordInput, ' new-secret ');
+    await user.type(passwordInput, 'new-secret-123');
     await user.click(screen.getByRole('button', { name: 'Update Settings' }));
 
-    await waitFor(() => {
-      expect(screen.getByPlaceholderText('New Password')).toHaveValue('');
-    });
+    expect(await screen.findByText('Profile destination')).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe('/profile/alice_new');
     expect(capturedBody).toMatchObject({
-      user: { password: 'new-secret' },
+      user: { password: 'new-secret-123' },
     });
   });
 
-  it('displays 422 validation errors from the server', async () => {
+  it('displays 401, 422, and network errors inline without crashing', async () => {
     const user = userEvent.setup();
+    let mode: '422' | '401' | 'network' = '422';
     setToken(currentUser.token);
     mswServer.use(
       http.get('http://api.test/api/user', () => HttpResponse.json({ user: currentUser })),
-      http.put('http://api.test/api/user', () =>
-        HttpResponse.json({ errors: { email: ['has already been taken'] } }, { status: 422 }),
-      ),
+      http.put('http://api.test/api/user', () => {
+        if (mode === '422') {
+          return HttpResponse.json({ errors: { email: ['has already been taken'] } }, { status: 422 });
+        }
+        if (mode === '401') {
+          return HttpResponse.json({ errors: { token: ['is invalid'] } }, { status: 401 });
+        }
+        return HttpResponse.error();
+      }),
     );
 
     renderSettingsRoute();
 
     await screen.findByPlaceholderText('Email');
     await user.click(screen.getByRole('button', { name: 'Update Settings' }));
-
     expect(await screen.findByText('email has already been taken')).toBeInTheDocument();
+
+    mode = '401';
+    await user.click(screen.getByRole('button', { name: 'Update Settings' }));
+    expect(await screen.findByText('token is invalid')).toBeInTheDocument();
+
+    mode = 'network';
+    await user.click(screen.getByRole('button', { name: 'Update Settings' }));
+    expect(await screen.findByText(/Unable to connect/i)).toBeInTheDocument();
   });
 
-  it('clears token and query cache and redirects to /login on logout', async () => {
+  it('clears token and query cache and redirects to / on logout', async () => {
     const user = userEvent.setup();
     setToken(currentUser.token);
     queryClient.setQueryData(['private-feed'], { articles: [] });
@@ -167,7 +186,7 @@ describe('SettingsPage', () => {
 
     await user.click(await screen.findByRole('button', { name: 'Or click here to logout.' }));
 
-    expect(await screen.findByText('Login destination')).toBeInTheDocument();
+    expect(await screen.findByText('Home destination')).toBeInTheDocument();
     expect(getToken()).toBeNull();
     expect(queryClient.getQueryData(['private-feed'])).toBeUndefined();
   });

@@ -6,7 +6,7 @@ export async function userLogoutAction() {
   clearToken();
   queryClient.clear();
 
-  return redirect('/login');
+  return redirect('/');
 }
 
 export type UserLogoutActionData = typeof userLogoutAction;
