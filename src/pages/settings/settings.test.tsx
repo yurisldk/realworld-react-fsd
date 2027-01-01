@@ -1,5 +1,5 @@
 import { afterAll, afterEach, beforeAll, describe, expect, it } from '@jest/globals';
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { createMemoryRouter, RouterProvider } from 'react-router';
@@ -98,7 +98,10 @@ describe('SettingsPage', () => {
     await user.type(bioInput, 'Updated bio');
     await user.click(screen.getByRole('button', { name: 'Update Settings' }));
 
-    expect(await screen.findByRole('button', { name: 'Update Settings' })).toBeEnabled();
+    await waitFor(() => {
+      expect(getToken()).toBe('refreshed-jwt');
+      expect(screen.getByRole('button', { name: 'Update Settings' })).toBeEnabled();
+    });
     expect(capturedBody).toEqual({
       user: {
         image: 'https://example.com/alice.png',
@@ -107,7 +110,6 @@ describe('SettingsPage', () => {
         email: 'alice@example.com',
       },
     });
-    expect(getToken()).toBe('refreshed-jwt');
   });
 
   it('sends new password when provided and clears the password input after success', async () => {
@@ -129,7 +131,9 @@ describe('SettingsPage', () => {
     await user.type(passwordInput, ' new-secret ');
     await user.click(screen.getByRole('button', { name: 'Update Settings' }));
 
-    expect(await screen.findByPlaceholderText('New Password')).toHaveValue('');
+    await waitFor(() => {
+      expect(screen.getByPlaceholderText('New Password')).toHaveValue('');
+    });
     expect(capturedBody).toMatchObject({
       user: { password: 'new-secret' },
     });
