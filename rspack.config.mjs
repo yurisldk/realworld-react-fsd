@@ -1,92 +1,90 @@
-const path = require('path');
-const ReactRefreshWebpackPlugin = require('@pmmmwh/react-refresh-webpack-plugin');
-const CssMinimizerPlugin = require('css-minimizer-webpack-plugin');
-const dotenv = require('dotenv');
-const ForkTsCheckerWebpackPlugin = require('fork-ts-checker-webpack-plugin');
-const HtmlWebpackPlugin = require('html-webpack-plugin');
-const MiniCssExtractPlugin = require('mini-css-extract-plugin');
-const { ProgressPlugin, DefinePlugin } = require('webpack');
-const { BundleAnalyzerPlugin } = require('webpack-bundle-analyzer');
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { rspack } from '@rspack/core';
+import { ReactRefreshRspackPlugin } from '@rspack/plugin-react-refresh';
+import dotenv from 'dotenv';
+import { TsCheckerRspackPlugin } from 'ts-checker-rspack-plugin';
 
 dotenv.config();
 
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const API_URL = process.env.API_URL || 'http://localhost:30400/api';
 const PORT = Number(process.env.PORT || 30401);
 
 /**
- * @see https://webpack.js.org/configuration/
- * @type {import("webpack").Configuration}
+ * @see https://rspack.rs/config/
+ * @param {{ analyzer?: boolean }} [env]
+ * @returns {import('@rspack/core').Configuration}
  */
-module.exports = (env) => {
+export default (env = {}) => {
   const { analyzer } = env;
 
   const isDev = process.env.NODE_ENV === 'development';
   const isProd = process.env.NODE_ENV === 'production';
 
+  /** @type {import('@rspack/core').Plugins} */
   const plugins = [
-    new HtmlWebpackPlugin({
+    new rspack.HtmlRspackPlugin({
       template: path.resolve(__dirname, 'public', 'index.html'),
       favicon: path.resolve(__dirname, 'public', 'favicon.ico'),
     }),
-    new DefinePlugin({
+    new rspack.DefinePlugin({
       __NODE_ENV__: JSON.stringify(process.env.NODE_ENV),
       __API_URL__: JSON.stringify(API_URL),
     }),
   ];
 
   if (isDev) {
-    plugins.push(new ProgressPlugin());
+    plugins.push(new rspack.ProgressPlugin());
     plugins.push(
-      new ForkTsCheckerWebpackPlugin({
+      new TsCheckerRspackPlugin({
         issue: {
           exclude: [{ file: '**/src/shared/api/generated/**' }],
         },
       }),
     );
-    plugins.push(new ReactRefreshWebpackPlugin({ overlay: false }));
+    plugins.push(new ReactRefreshRspackPlugin({ overlay: false }));
   }
 
-  if (isProd) {
-    plugins.push(
-      new MiniCssExtractPlugin({
-        filename: 'css/[name].[contenthash:8].css',
-        chunkFilename: 'css/[name].[contenthash:8].css',
-      }),
-    );
-  }
-
-  if (analyzer) {
-    plugins.push(new BundleAnalyzerPlugin({ openAnalyzer: false }));
-  }
-
-  /**
-   * @see https://webpack.js.org/configuration/dev-server/
-   * @type {import('webpack-dev-server').Configuration}
-   */
+  /** @type {import('@rspack/core').DevServer | undefined} */
   let devServer;
   if (isDev) {
     devServer = {
       port: PORT,
       historyApiFallback: true,
       hot: true,
-      devMiddleware: { writeToDisk: true },
       static: { directory: path.resolve(__dirname, 'public') },
       client: { overlay: false },
     };
   }
 
   return {
-    mode: process.env.NODE_ENV,
+    mode: isProd ? 'production' : 'development',
     entry: path.resolve(__dirname, 'src', 'app', 'index.tsx'),
     output: {
       path: path.resolve(__dirname, 'build'),
       filename: '[name].[contenthash].js',
       chunkFilename: analyzer ? '[name].js' : undefined,
+      cssFilename: 'css/[name].[contenthash:8].css',
+      cssChunkFilename: 'css/[name].[contenthash:8].css',
       clean: true,
       publicPath: '/',
     },
     plugins,
-    stats: isProd && !analyzer ? 'summary' : 'normal',
+    stats: analyzer
+      ? {
+          assets: true,
+          assetsSort: '!size',
+          chunks: true,
+          chunkModules: true,
+          modules: true,
+          modulesSort: '!size',
+          modulesSpace: 50,
+          timings: true,
+        }
+      : isProd
+        ? 'summary'
+        : 'normal',
     module: {
       rules: [
         {
@@ -95,39 +93,34 @@ module.exports = (env) => {
         },
         {
           test: /\.module\.css$/i,
-          use: [
-            isDev ? 'style-loader' : MiniCssExtractPlugin.loader,
-            {
-              loader: 'css-loader',
-              options: {
-                modules: {
-                  localIdentName: isDev ? '[path][name]__[local]' : '[hash:base64:8]',
-                },
-              },
-            },
-          ],
+          type: 'css/module',
+          generator: {
+            localIdentName: isDev ? '[path][name]__[local]' : '[hash:8]',
+          },
         },
         {
-          test: /\.css$/,
-          exclude: /\.module\.css$/,
-          use: [isDev ? 'style-loader' : MiniCssExtractPlugin.loader, 'css-loader'],
+          test: /\.css$/i,
+          exclude: /\.module\.css$/i,
+          type: 'css',
         },
         {
           test: /\.tsx?$/,
           exclude: /node_modules/,
-          use: {
-            loader: 'babel-loader',
-            options: {
-              presets: [
-                '@babel/preset-env',
-                '@babel/preset-typescript',
-                [
-                  '@babel/preset-react',
-                  {
-                    runtime: 'automatic',
-                  },
-                ],
-              ],
+          loader: 'builtin:swc-loader',
+          /** @type {import('@rspack/core').SwcLoaderOptions} */
+          options: {
+            jsc: {
+              parser: {
+                syntax: 'typescript',
+                tsx: true,
+              },
+              transform: {
+                react: {
+                  runtime: 'automatic',
+                  development: isDev,
+                  refresh: isDev,
+                },
+              },
             },
           },
         },
@@ -136,12 +129,12 @@ module.exports = (env) => {
     resolve: {
       extensions: ['.tsx', '.ts', '.js'],
       alias: {
-        '~app/*': path.resolve(__dirname, 'src', 'app/*'),
-        '~pages/*': path.resolve(__dirname, 'src', 'pages/*'),
-        '~shared/*': path.resolve(__dirname, 'src', 'shared/*'),
+        '~app': path.resolve(__dirname, 'src', 'app'),
+        '~pages': path.resolve(__dirname, 'src', 'pages'),
+        '~shared': path.resolve(__dirname, 'src', 'shared'),
       },
     },
-    devtool: isDev ? 'source-map' : undefined,
+    devtool: isDev ? 'source-map' : false,
     devServer,
     performance: isProd
       ? {
@@ -152,7 +145,9 @@ module.exports = (env) => {
       : false,
     optimization: {
       chunkIds: analyzer ? 'named' : undefined,
-      minimizer: isProd ? ['...', new CssMinimizerPlugin()] : undefined,
+      minimizer: isProd
+        ? [new rspack.SwcJsMinimizerRspackPlugin(), new rspack.LightningCssMinimizerRspackPlugin()]
+        : undefined,
       splitChunks: {
         chunks: 'all',
         cacheGroups: {

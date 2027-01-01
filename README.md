@@ -66,8 +66,8 @@ Production builds enforce a `400 KiB` initial entrypoint budget via route code-s
 
 | Command         | What it does                                                                |
 | --------------- | --------------------------------------------------------------------------- |
-| `yarn dev`      | Start Webpack dev server (`http://localhost:30401`)                         |
-| `yarn build`    | Build production bundle (`--env analyzer=true` for Bundle Analyzer)         |
+| `yarn dev`      | Start Rspack dev server (`http://localhost:30401`)                          |
+| `yarn build`    | Build production bundle (`--env analyzer=true` for detailed bundle stats)   |
 | `yarn test`     | Run Vitest + Testing Library + MSW tests (`--coverage` for coverage report) |
 | `yarn test:e2e` | Run Playwright smoke suite (requires running backend on `:30400`)           |
 | `yarn lint`     | Run ESLint across the repository (`--fix` to auto-fix)                      |

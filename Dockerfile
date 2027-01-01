@@ -5,7 +5,7 @@ WORKDIR /app
 COPY package.json yarn.lock ./
 RUN yarn install --frozen-lockfile --ignore-scripts
 
-COPY tsconfig.json webpack.config.js openapi.yaml orval.config.ts ./
+COPY tsconfig.json rspack.config.mjs openapi.yaml orval.config.ts ./
 COPY src ./src
 COPY public ./public
 

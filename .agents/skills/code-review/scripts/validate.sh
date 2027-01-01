@@ -117,7 +117,7 @@ fi
 prettier_files=()
 for f in "${files[@]}"; do
   case "$f" in
-    *.ts|*.tsx|*.mts|*.js|*.jsx|*.json|*.md|*.css|*.scss|*.html|*.yml|*.yaml)
+    *.ts|*.tsx|*.mts|*.js|*.mjs|*.jsx|*.json|*.md|*.css|*.scss|*.html|*.yml|*.yaml)
       prettier_files+=("$f")
       ;;
   esac

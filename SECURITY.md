@@ -27,4 +27,4 @@ This is an educational open-source project maintained on a best-effort basis. Yo
 
 ## Scope Notes
 
-Default local development settings in `.env.example`, `docker-compose.yml`, and `webpack.config.js` are intended strictly for local demo use and are not production secrets.
+Default local development settings in `.env.example`, `docker-compose.yml`, and `rspack.config.mjs` are intended strictly for local demo use and are not production secrets.
