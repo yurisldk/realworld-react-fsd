@@ -107,5 +107,8 @@
   },
   "browserslist": [
     "defaults and fully supports es6-module"
-  ]
+  ],
+  "resolutions": {
+    "orval/js-yaml": "^4.3.3"
+  }
 }
