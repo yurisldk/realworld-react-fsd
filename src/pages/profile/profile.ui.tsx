@@ -2,18 +2,19 @@ import { Suspense } from 'react';
 import { IoAdd, IoHeart, IoRemove, IoSettingsSharp } from 'react-icons/io5';
 import { Await, Link, useFetcher, useLoaderData, useLocation, useParams } from 'react-router';
 import type { ArticlePreview } from '~shared/api/generated/schemas/articlePreview.zod';
-import type { GetArticlesParams } from '~shared/api/generated/schemas/getArticlesParams.zod';
 import type { MultipleArticlesResponse } from '~shared/api/generated/schemas/multipleArticlesResponse.zod';
 import type { ProfileResponse } from '~shared/api/generated/schemas/profileResponse.zod';
 import { formatDate } from '~shared/lib/date';
 import { AsyncErrorCard } from '~shared/ui/async-error-card/async-error-card.ui';
 import { ErrorMessages } from '~shared/ui/error-messages/error-messages.ui';
 import { Spinner } from '~shared/ui/spinner/spinner.ui';
+import { UserAvatar } from '~shared/ui/user-avatar/user-avatar.ui';
 import type { ArticleFavoriteToggleActionData } from './actions/article-favorite-toggle.action';
 import type { ProfileFollowToggleActionData } from './actions/profile-follow-toggle.action';
 import type { ProfilePageLoaderData } from './profile.loader';
 import { profilePaths } from './profile.paths';
-import { getProfileArticlesLink, getProfileFavoritedLink } from './profile.state';
+import type { ProfilePagination } from './profile.state';
+import { getProfileArticlesPath, getProfileFavoritedPath, toProfileSearch } from './profile.state';
 
 export function ProfilePage() {
   const { profilePromise } = useLoaderData<ProfilePageLoaderData>();
@@ -59,7 +60,7 @@ function ProfileInfo({ profile }: ProfileInfoProps) {
 
   return (
     <>
-      {profile.image && <img src={profile.image} className="user-img" alt={profile.username} />}
+      <UserAvatar image={profile.image} className="user-img" alt={profile.username} />
       <h4 data-test="app-header-username">{profile.username}</h4>
       <p data-test="app-header-bio">{profile.bio}</p>
 
@@ -72,7 +73,7 @@ function ProfileInfo({ profile }: ProfileInfoProps) {
       {isOwnProfile && (
         <Link to="/settings" className="btn btn-sm btn-outline-secondary action-btn">
           <IoSettingsSharp size={14} />
-          &nbsp; Edit Profile Settings
+          <span>Edit Profile Settings</span>
         </Link>
       )}
     </>
@@ -117,19 +118,19 @@ function ProfileFollowButton({ profile }: ProfileFollowButtonProps) {
       onClick={onToggleFollow}
       disabled={isPending}
       aria-label={isFollowing ? 'Unfollow user' : 'Follow user'}
-      className={
-        isFollowing ? 'btn btn-sm btn-outline-secondary action-btn' : 'btn btn-sm btn-outline-primary action-btn'
-      }
+      className={isFollowing ? 'btn btn-sm btn-secondary action-btn' : 'btn btn-sm btn-outline-secondary action-btn'}
     >
       {isFollowing ? <IoRemove size={14} /> : <IoAdd size={14} />}
-      &nbsp; {isFollowing ? 'Unfollow' : 'Follow'} {profile.username}
+      <span>
+        {isFollowing ? 'Unfollow' : 'Follow'} {profile.username}
+      </span>
     </button>
   );
 }
 
 function ProfileFeed() {
   const { username = '' } = useParams();
-  const { articlesPromise, searchParams, navigation } = useLoaderData<ProfilePageLoaderData>();
+  const { articlesPromise, pagination, navigation } = useLoaderData<ProfilePageLoaderData>();
 
   return (
     <>
@@ -138,7 +139,7 @@ function ProfileFeed() {
           <li className="nav-item">
             <Link
               className={navigation.isAuthorFeedActive ? 'nav-link active' : 'nav-link'}
-              to={{ search: getProfileArticlesLink(searchParams, username) }}
+              to={getProfileArticlesPath(username, pagination)}
               replace
               aria-current={navigation.isAuthorFeedActive ? 'page' : undefined}
             >
@@ -149,7 +150,7 @@ function ProfileFeed() {
           <li className="nav-item">
             <Link
               className={navigation.isFavoritedFeedActive ? 'nav-link active' : 'nav-link'}
-              to={{ search: getProfileFavoritedLink(searchParams, username) }}
+              to={getProfileFavoritedPath(username, pagination)}
               replace
               aria-current={navigation.isFavoritedFeedActive ? 'page' : undefined}
             >
@@ -165,7 +166,7 @@ function ProfileFeed() {
             <ProfileArticlesList
               articles={articlesData.articles}
               articlesCount={articlesData.articlesCount}
-              searchParams={searchParams}
+              pagination={pagination}
             />
           )}
         </Await>
@@ -177,15 +178,15 @@ function ProfileFeed() {
 type ProfileArticlesListProps = {
   articles: MultipleArticlesResponse['articles'];
   articlesCount: MultipleArticlesResponse['articlesCount'];
-  searchParams: GetArticlesParams;
+  pagination: ProfilePagination;
 };
 
-function ProfileArticlesList({ articles, articlesCount, searchParams }: ProfileArticlesListProps) {
+function ProfileArticlesList({ articles, articlesCount, pagination }: ProfileArticlesListProps) {
   if (articles.length === 0) {
     return (
       <>
-        <div className="article-preview">No articles are here... yet.</div>
-        <ProfileArticleListPagination searchParams={searchParams} articlesCount={articlesCount} />
+        <div className="empty-feed-message">No articles are here... yet.</div>
+        <ProfileArticleListPagination pagination={pagination} articlesCount={articlesCount} />
       </>
     );
   }
@@ -196,7 +197,7 @@ function ProfileArticlesList({ articles, articlesCount, searchParams }: ProfileA
         <ProfileArticlePreviewCard key={article.slug} article={article} />
       ))}
 
-      <ProfileArticleListPagination searchParams={searchParams} articlesCount={articlesCount} />
+      <ProfileArticleListPagination pagination={pagination} articlesCount={articlesCount} />
     </>
   );
 }
@@ -215,7 +216,9 @@ function ProfileArticlePreviewCard({ article }: ProfileArticlePreviewCardProps) 
   return (
     <div className="article-preview" data-test="article-preview">
       <div className="article-meta">
-        <Link to={`/profile/${authorUsername}`}>{image && <img src={image} alt={authorUsername} />}</Link>
+        <Link to={`/profile/${authorUsername}`}>
+          <UserAvatar image={image} alt={authorUsername} />
+        </Link>
 
         <div className="info">
           <Link className="author" to={`/profile/${authorUsername}`}>
@@ -293,26 +296,20 @@ function ProfileFavoriteButton({ article }: ProfileFavoriteButtonProps) {
       className={isFavorited ? 'btn btn-sm pull-xs-right btn-primary' : 'btn btn-sm pull-xs-right btn-outline-primary'}
     >
       <IoHeart size={14} />
-      &nbsp;{Math.max(0, optimisticFavoritesCount)}
+      <span>{Math.max(0, optimisticFavoritesCount)}</span>
     </button>
   );
 }
 
 type ProfileArticleListPaginationProps = {
-  searchParams: GetArticlesParams;
+  pagination: ProfilePagination;
   articlesCount: number;
 };
 
-function ProfileArticleListPagination({ searchParams, articlesCount }: ProfileArticleListPaginationProps) {
-  const limit = Math.max(searchParams.limit, 1);
+function ProfileArticleListPagination({ pagination, articlesCount }: ProfileArticleListPaginationProps) {
+  const limit = Math.max(pagination.limit, 1);
   const pageOffsets = Array.from({ length: Math.ceil(articlesCount / limit) }, (_, index) => index * limit);
   const location = useLocation();
-
-  function buildPaginationSearchParams(offset: number) {
-    const nextSearchParams = new URLSearchParams(location.search);
-    nextSearchParams.set('offset', String(offset));
-    return `?${nextSearchParams.toString()}`;
-  }
 
   if (pageOffsets.length <= 1) {
     return null;
@@ -321,13 +318,13 @@ function ProfileArticleListPagination({ searchParams, articlesCount }: ProfileAr
   return (
     <ul className="pagination">
       {pageOffsets.map((offset, pageIndex) => {
-        const isActive = offset === searchParams.offset;
+        const isActive = offset === pagination.offset;
 
         return (
           <li key={`page-${offset}`} className={isActive ? 'page-item active' : 'page-item'}>
             <Link
               className="page-link"
-              to={{ search: buildPaginationSearchParams(offset) }}
+              to={{ pathname: location.pathname, search: toProfileSearch({ ...pagination, offset }) }}
               aria-current={isActive ? 'page' : undefined}
             >
               {pageIndex + 1}

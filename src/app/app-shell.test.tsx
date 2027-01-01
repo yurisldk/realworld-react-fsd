@@ -1,11 +1,13 @@
 import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { createMemoryRouter, redirect, RouterProvider } from 'react-router';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
-import { clearToken, setToken } from '~shared/api/auth-storage';
+import { clearToken, getToken, setToken } from '~shared/api/auth-storage';
 import { queryClient } from '~shared/api/queryClient';
 import { loadUserMiddleware } from '~shared/lib/react-router/loadUserMiddleware';
 import { mswServer } from '~shared/lib/test/msw-server';
+import { DEFAULT_AVATAR_URL } from '~shared/ui/user-avatar/user-avatar.ui';
 import { page404Route } from '~pages/page-404/page-404.route';
 import { Layout } from './app-layout.ui';
 import { appLoader } from './app.loader';
@@ -55,16 +57,17 @@ describe('App Shell', () => {
     mswServer.close();
   });
 
-  it('renders guest links and keeps Home active only on exact / route', async () => {
+  it('renders guest links, keeps Home active only on exact / route, and omits Thinkster footer link', async () => {
     renderShell('/login');
 
     expect(await screen.findByText('Login content')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Sign in' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Sign up' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Home' })).not.toHaveClass('active');
+    expect(screen.queryByRole('link', { name: /Thinkster/i })).not.toBeInTheDocument();
   });
 
-  it('renders authenticated links and omits broken avatar img when user image is empty', async () => {
+  it('renders authenticated links with default-avatar.svg fallback when user image is null', async () => {
     setToken('alice-jwt');
     mswServer.use(
       http.get('http://api.test/api/user', () =>
@@ -73,8 +76,8 @@ describe('App Shell', () => {
             email: 'alice@example.com',
             token: 'alice-jwt',
             username: 'alice',
-            bio: '',
-            image: '',
+            bio: null,
+            image: null,
           },
         }),
       ),
@@ -85,7 +88,45 @@ describe('App Shell', () => {
     expect(await screen.findByText('Settings content')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /New Article/i })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /alice/i })).toHaveAttribute('href', '/profile/alice');
-    expect(screen.queryByRole('img', { name: 'alice' })).not.toBeInTheDocument();
+    expect(screen.getByRole('img', { name: 'alice' })).toHaveAttribute('src', DEFAULT_AVATAR_URL);
+  });
+
+  it('keeps navbar and content working on /user 500 error, preserves token, and recovers on Retry session', async () => {
+    const user = userEvent.setup();
+    let shouldFail = true;
+
+    setToken('alice-jwt');
+    mswServer.use(
+      http.get('http://api.test/api/user', () => {
+        if (shouldFail) {
+          return HttpResponse.json({ errors: { body: ['Service unavailable'] } }, { status: 500 });
+        }
+
+        return HttpResponse.json({
+          user: {
+            email: 'alice@example.com',
+            token: 'alice-jwt',
+            username: 'alice',
+            bio: null,
+            image: null,
+          },
+        });
+      }),
+    );
+
+    renderShell('/');
+
+    expect(await screen.findByText('Home content')).toBeInTheDocument();
+    expect(getToken()).toBe('alice-jwt');
+    const retryButton = screen.getByRole('button', { name: 'Retry session' });
+    expect(retryButton).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Sign in' })).toBeInTheDocument();
+
+    shouldFail = false;
+    await user.click(retryButton);
+
+    expect(await screen.findByRole('link', { name: /alice/i })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Retry session' })).not.toBeInTheDocument();
   });
 
   it('renders RootErrorBoundary with login link for 401 and home/retry controls for 500', async () => {

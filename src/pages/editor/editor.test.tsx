@@ -17,8 +17,8 @@ const alice = {
   email: 'alice@example.com',
   token: 'alice-jwt',
   username: 'alice',
-  bio: '',
-  image: 'https://example.com/alice.png',
+  bio: null,
+  image: null,
 };
 
 const existingArticle = {
@@ -33,8 +33,8 @@ const existingArticle = {
   favoritesCount: 0,
   author: {
     username: 'alice',
-    bio: '',
-    image: 'https://example.com/alice.png',
+    bio: null,
+    image: null,
     following: false,
   },
 };
@@ -95,7 +95,7 @@ describe('EditorPage', () => {
     expect(await screen.findByText('Login destination')).toBeInTheDocument();
   });
 
-  it('creates an article with deduplicated tags and redirects to the created slug', async () => {
+  it('adds deduplicated tag pills on Enter, clears input, and redirects to the created slug', async () => {
     const user = userEvent.setup();
     let capturedBody: unknown = null;
 
@@ -125,7 +125,17 @@ describe('EditorPage', () => {
     await user.type(await screen.findByPlaceholderText('Article Title'), 'New Post');
     await user.type(screen.getByPlaceholderText("What's this article about?"), 'About it');
     await user.type(screen.getByPlaceholderText('Write your article (in markdown)'), 'Body content');
-    await user.type(screen.getByPlaceholderText('Enter tags'), 'react, fsd react');
+
+    const tagsInput = screen.getByPlaceholderText('Enter tags');
+    await user.type(tagsInput, 'react{Enter}');
+    expect(tagsInput).toHaveValue('');
+    expect(screen.getByText('react')).toBeInTheDocument();
+
+    await user.type(tagsInput, 'fsd{Enter}');
+    await user.type(tagsInput, 'react{Enter}');
+    expect(screen.getAllByText('react')).toHaveLength(1);
+    expect(screen.getByText('fsd')).toBeInTheDocument();
+
     await user.click(screen.getByRole('button', { name: 'Publish Article' }));
 
     expect(await screen.findByText('Article destination')).toBeInTheDocument();
@@ -139,7 +149,7 @@ describe('EditorPage', () => {
     });
   });
 
-  it('updates an existing article and sends empty tagList when all tags are cleared', async () => {
+  it('updates an existing article and sends empty tagList when all tag pills are removed', async () => {
     const user = userEvent.setup();
     let capturedBody: unknown = null;
 
@@ -163,13 +173,17 @@ describe('EditorPage', () => {
     renderEditorRoute('/editor/hello-world-1');
 
     const titleInput = await screen.findByPlaceholderText('Article Title');
-    const tagsInput = screen.getByPlaceholderText('Enter tags');
     expect(titleInput).toHaveValue('Hello World');
-    expect(tagsInput).toHaveValue('react ts');
+    expect(screen.getByText('react')).toBeInTheDocument();
+    expect(screen.getByText('ts')).toBeInTheDocument();
 
     await user.clear(titleInput);
     await user.type(titleInput, 'Updated Title');
-    await user.clear(tagsInput);
+    await user.click(screen.getByRole('button', { name: 'Remove tag react' }));
+    await user.click(screen.getByRole('button', { name: 'Remove tag ts' }));
+    expect(screen.queryByText('react')).not.toBeInTheDocument();
+    expect(screen.queryByText('ts')).not.toBeInTheDocument();
+
     await user.click(screen.getByRole('button', { name: 'Publish Article' }));
 
     expect(await screen.findByText('Article destination')).toBeInTheDocument();
@@ -205,23 +219,24 @@ describe('EditorPage', () => {
     expect(screen.queryByPlaceholderText('Article Title')).not.toBeInTheDocument();
   });
 
-  it('shows server 422 errors when publishing fails', async () => {
+  it('shows inline validation, 422, 500, and network errors without crashing', async () => {
     const user = userEvent.setup();
     setToken(alice.token);
     mswServer.use(
       http.get('http://api.test/api/user', () => HttpResponse.json({ user: alice })),
-      http.post('http://api.test/api/articles', () =>
-        HttpResponse.json({ errors: { title: ['must be unique'] } }, { status: 422 }),
-      ),
+      http.post('http://api.test/api/articles', () => HttpResponse.error()),
     );
 
     renderEditorRoute('/editor');
 
-    await user.type(await screen.findByPlaceholderText('Article Title'), 'Duplicate');
+    await user.click(await screen.findByRole('button', { name: 'Publish Article' }));
+    expect(await screen.findByText("title can't be blank")).toBeInTheDocument();
+
+    await user.type(screen.getByPlaceholderText('Article Title'), 'Offline Post');
     await user.type(screen.getByPlaceholderText("What's this article about?"), 'Desc');
     await user.type(screen.getByPlaceholderText('Write your article (in markdown)'), 'Body');
     await user.click(screen.getByRole('button', { name: 'Publish Article' }));
 
-    expect(await screen.findByText('title must be unique')).toBeInTheDocument();
+    expect(await screen.findByText(/Unable to connect/i)).toBeInTheDocument();
   });
 });

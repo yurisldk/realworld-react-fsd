@@ -46,12 +46,6 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/GenericErrorModel'
-        '403':
-          description: Forbidden
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/GenericErrorModel'
         '422':
           description: Unexpected error
           content:
@@ -79,6 +73,12 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/UserResponse'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GenericErrorModel'
         '422':
           description: Unexpected error
           content:
@@ -176,6 +176,12 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/GenericErrorModel'
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GenericErrorModel'
         '422':
           description: Unexpected error
           content:
@@ -205,6 +211,12 @@ paths:
                 $ref: '#/components/schemas/ProfileResponse'
         '401':
           description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GenericErrorModel'
+        '404':
+          description: Not Found
           content:
             application/json:
               schema:
@@ -243,6 +255,12 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/GenericErrorModel'
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GenericErrorModel'
         '422':
           description: Unexpected error
           content:
@@ -262,15 +280,18 @@ paths:
       parameters:
         - in: query
           name: offset
-          required: true
+          required: false
           schema:
             type: integer
+            minimum: 0
           description: The number of items to skip before starting to collect the result set.
         - in: query
           name: limit
-          required: true
+          required: false
           schema:
             type: integer
+            minimum: 1
+            default: 20
           description: The numbers of items to return.
       responses:
         '200':
@@ -319,15 +340,18 @@ paths:
             type: string
         - in: query
           name: offset
-          required: true
+          required: false
           schema:
             type: integer
+            minimum: 0
           description: The number of items to skip before starting to collect the result set.
         - in: query
           name: limit
-          required: true
+          required: false
           schema:
             type: integer
+            minimum: 1
+            default: 20
           description: The numbers of items to return.
       responses:
         '200':
@@ -374,6 +398,12 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/GenericErrorModel'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GenericErrorModel'
         '422':
           description: Unexpected error
           content:
@@ -404,6 +434,12 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/SingleArticleResponse'
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GenericErrorModel'
         '422':
           description: Unexpected error
           content:
@@ -449,6 +485,12 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/GenericErrorModel'
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GenericErrorModel'
         '422':
           description: Unexpected error
           content:
@@ -482,6 +524,12 @@ paths:
                 $ref: '#/components/schemas/GenericErrorModel'
         '403':
           description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GenericErrorModel'
+        '404':
+          description: Not Found
           content:
             application/json:
               schema:
@@ -521,6 +569,12 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/GenericErrorModel'
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GenericErrorModel'
         '422':
           description: Unexpected error
           content:
@@ -548,7 +602,7 @@ paths:
             schema:
               $ref: '#/components/schemas/NewCommentRequest'
       responses:
-        '200':
+        '201':
           description: Single comment
           content:
             application/json:
@@ -556,6 +610,12 @@ paths:
                 $ref: '#/components/schemas/SingleCommentResponse'
         '401':
           description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GenericErrorModel'
+        '404':
+          description: Not Found
           content:
             application/json:
               schema:
@@ -604,6 +664,12 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/GenericErrorModel'
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GenericErrorModel'
         '422':
           description: Unexpected error
           content:
@@ -639,6 +705,12 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/GenericErrorModel'
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GenericErrorModel'
         '422':
           description: Unexpected error
           content:
@@ -669,6 +741,12 @@ paths:
                 $ref: '#/components/schemas/SingleArticleResponse'
         '401':
           description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GenericErrorModel'
+        '404':
+          description: Not Found
           content:
             application/json:
               schema:
@@ -711,6 +789,7 @@ components:
       properties:
         email:
           type: string
+          format: email
         password:
           type: string
           format: password
@@ -725,11 +804,13 @@ components:
           type: string
         email:
           type: string
+          format: email
         password:
           type: string
           format: password
     User:
       required:
+        - bio
         - email
         - image
         - token
@@ -738,6 +819,7 @@ components:
       properties:
         email:
           type: string
+          format: email
         username:
           type: string
         bio:
@@ -745,6 +827,7 @@ components:
           nullable: true
         image:
           type: string
+          nullable: true
         token:
           type: string
     UpdateUser:
@@ -752,16 +835,20 @@ components:
       properties:
         email:
           type: string
+          format: email
         password:
           type: string
         username:
           type: string
         bio:
           type: string
+          nullable: true
         image:
           type: string
+          nullable: true
     Profile:
       required:
+        - bio
         - following
         - image
         - username
@@ -774,6 +861,7 @@ components:
           nullable: true
         image:
           type: string
+          nullable: true
         following:
           type: boolean
     Article:
@@ -1022,7 +1110,7 @@ components:
     offsetParam:
       in: query
       name: offset
-      required: true
+      required: false
       schema:
         type: integer
         minimum: 0
@@ -1030,7 +1118,7 @@ components:
     limitParam:
       in: query
       name: limit
-      required: true
+      required: false
       schema:
         type: integer
         minimum: 1

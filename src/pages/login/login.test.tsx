@@ -25,7 +25,6 @@ function renderLoginRoute() {
             Component: LoginPage,
             action: userLoginAction,
           },
-          { path: '/settings', element: <div>Settings destination</div> },
         ],
       },
     ],
@@ -50,7 +49,7 @@ describe('LoginPage', () => {
     mswServer.close();
   });
 
-  it('stores the token and redirects to /settings after successful sign in', async () => {
+  it('stores the token and redirects to / after successful sign in', async () => {
     const user = userEvent.setup();
     mswServer.use(
       http.post('http://api.test/api/users/login', () =>
@@ -59,8 +58,8 @@ describe('LoginPage', () => {
             email: 'alice@example.com',
             token: 'fresh-jwt',
             username: 'alice',
-            bio: '',
-            image: '',
+            bio: null,
+            image: null,
           },
         }),
       ),
@@ -71,42 +70,44 @@ describe('LoginPage', () => {
     await user.type(screen.getByPlaceholderText('Password'), 'secret123');
     await user.click(screen.getByRole('button', { name: 'Sign in' }));
 
-    expect(await screen.findByText('Settings destination')).toBeInTheDocument();
+    expect(await screen.findByText('Home destination')).toBeInTheDocument();
     expect(getToken()).toBe('fresh-jwt');
   });
 
-  it('displays server validation errors when login fails with 422', async () => {
+  it('displays inline Conduit errors on invalid email, 401, 500, and network failures', async () => {
     const user = userEvent.setup();
+    let mode: '401' | '500' | 'network' = '401';
     mswServer.use(
-      http.post('http://api.test/api/users/login', () =>
-        HttpResponse.json({ errors: { 'email or password': ['is invalid'] } }, { status: 422 }),
-      ),
+      http.post('http://api.test/api/users/login', () => {
+        if (mode === '401') {
+          return HttpResponse.json({ errors: { credentials: ['invalid'] } }, { status: 401 });
+        }
+        if (mode === '500') {
+          return HttpResponse.json({ errors: { body: ['Server error'] } }, { status: 500 });
+        }
+        return HttpResponse.error();
+      }),
     );
     renderLoginRoute();
 
-    await user.type(await screen.findByPlaceholderText('Email'), 'alice@example.com');
+    await user.type(await screen.findByPlaceholderText('Email'), 'not-an-email');
     await user.type(screen.getByPlaceholderText('Password'), 'wrongpass');
     await user.click(screen.getByRole('button', { name: 'Sign in' }));
+    expect(await screen.findByText(/email/i)).toBeInTheDocument();
 
-    expect(await screen.findByText('email or password is invalid')).toBeInTheDocument();
-    expect(getToken()).toBeNull();
-  });
-
-  it('displays inline error instead of crashing when login returns 401', async () => {
-    const user = userEvent.setup();
-    mswServer.use(
-      http.post('http://api.test/api/users/login', () =>
-        HttpResponse.json({ errors: { 'email or password': ['is invalid'] } }, { status: 401 }),
-      ),
-    );
-    renderLoginRoute();
-
-    await user.type(await screen.findByPlaceholderText('Email'), 'alice@example.com');
-    await user.type(screen.getByPlaceholderText('Password'), 'wrongpass');
+    await user.clear(screen.getByPlaceholderText('Email'));
+    await user.type(screen.getByPlaceholderText('Email'), 'alice@example.com');
     await user.click(screen.getByRole('button', { name: 'Sign in' }));
-
-    expect(await screen.findByText('email or password is invalid')).toBeInTheDocument();
+    expect(await screen.findByText('credentials invalid')).toBeInTheDocument();
     expect(getToken()).toBeNull();
+
+    mode = '500';
+    await user.click(screen.getByRole('button', { name: 'Sign in' }));
+    expect(await screen.findByText('Server error')).toBeInTheDocument();
+
+    mode = 'network';
+    await user.click(screen.getByRole('button', { name: 'Sign in' }));
+    expect(await screen.findByText(/Unable to connect/i)).toBeInTheDocument();
   });
 
   it('redirects already authenticated users to /', async () => {
@@ -118,8 +119,8 @@ describe('LoginPage', () => {
             email: 'alice@example.com',
             token: 'active-jwt',
             username: 'alice',
-            bio: '',
-            image: '',
+            bio: null,
+            image: null,
           },
         }),
       ),

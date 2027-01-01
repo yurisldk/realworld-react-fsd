@@ -8,7 +8,7 @@ import { mswServer } from '~shared/lib/test/msw-server';
 import { loadUserMiddleware } from './loadUserMiddleware';
 import { redirectIfAuthenticatedMiddleware } from './redirectIfAuthenticatedMiddleware';
 import { requireAuthMiddleware } from './requireAuthMiddleware';
-import { userContext } from './userContext';
+import { authStatusContext, userContext } from './userContext';
 
 function createMiddlewareArgs(context = new RouterContextProvider()) {
   const url = new URL('http://app.test/');
@@ -38,13 +38,14 @@ describe('auth middlewares', () => {
   });
 
   describe('loadUserMiddleware', () => {
-    it('sets userContext to null and skips API request when no token is stored', async () => {
+    it('sets userContext to null and authStatus to guest when no token is stored', async () => {
       const context = new RouterContextProvider();
       const next = vi.fn(async () => new Response(null));
 
       await loadUserMiddleware(createMiddlewareArgs(context), next);
 
       expect(context.get(userContext)).toBeNull();
+      expect(context.get(authStatusContext)).toBe('guest');
       expect(next).toHaveBeenCalledTimes(1);
     });
 
@@ -69,26 +70,78 @@ describe('auth middlewares', () => {
       await loadUserMiddleware(createMiddlewareArgs(context), next);
 
       expect(context.get(userContext)?.user.username).toBe('alice');
+      expect(context.get(authStatusContext)).toBe('authenticated');
       expect(getToken()).toBe('refreshed-token');
       expect(next).toHaveBeenCalledTimes(1);
     });
 
-    it('clears token and cache and continues as guest when /user responds with 401', async () => {
-      setToken('expired-token');
+    it.each([400, 401, 403, 404])(
+      'clears token and cache and continues as guest when /user responds with %d',
+      async (status) => {
+        setToken('expired-token');
+        const context = new RouterContextProvider();
+        const next = vi.fn(async () => new Response(null));
+        mswServer.use(
+          http.get('http://api.test/api/user', () =>
+            HttpResponse.json({ errors: { token: ['is invalid'] } }, { status }),
+          ),
+        );
+
+        await loadUserMiddleware(createMiddlewareArgs(context), next);
+
+        expect(getToken()).toBeNull();
+        expect(queryClient.getQueryData(getGetCurrentUserQueryKey())).toBeUndefined();
+        expect(context.get(userContext)).toBeNull();
+        expect(context.get(authStatusContext)).toBe('guest');
+        expect(next).toHaveBeenCalledTimes(1);
+      },
+    );
+
+    it('preserves token and marks session unavailable without throwing on 500 error', async () => {
+      setToken('valid-token');
       const context = new RouterContextProvider();
       const next = vi.fn(async () => new Response(null));
       mswServer.use(
         http.get('http://api.test/api/user', () =>
-          HttpResponse.json({ errors: { body: ['Unauthorized'] } }, { status: 401 }),
+          HttpResponse.json({ errors: { body: ['Server error'] } }, { status: 500 }),
         ),
       );
 
       await loadUserMiddleware(createMiddlewareArgs(context), next);
 
-      expect(getToken()).toBeNull();
-      expect(queryClient.getQueryData(getGetCurrentUserQueryKey())).toBeUndefined();
+      expect(getToken()).toBe('valid-token');
       expect(context.get(userContext)).toBeNull();
+      expect(context.get(authStatusContext)).toBe('unavailable');
       expect(next).toHaveBeenCalledTimes(1);
+    });
+
+    it('preserves token and marks session unavailable on network failure, malformed JSON, or incomplete payload', async () => {
+      setToken('valid-token');
+      const next = vi.fn(async () => new Response(null));
+
+      mswServer.use(http.get('http://api.test/api/user', () => HttpResponse.error()));
+      const networkContext = new RouterContextProvider();
+      await loadUserMiddleware(createMiddlewareArgs(networkContext), next);
+      expect(getToken()).toBe('valid-token');
+      expect(networkContext.get(authStatusContext)).toBe('unavailable');
+
+      mswServer.use(
+        http.get(
+          'http://api.test/api/user',
+          () => new HttpResponse('{broken', { status: 200, headers: { 'content-type': 'application/json' } }),
+        ),
+      );
+      const badJsonContext = new RouterContextProvider();
+      await loadUserMiddleware(createMiddlewareArgs(badJsonContext), next);
+      expect(getToken()).toBe('valid-token');
+      expect(badJsonContext.get(authStatusContext)).toBe('unavailable');
+
+      mswServer.use(http.get('http://api.test/api/user', () => HttpResponse.json({ user: { email: 'a@b.com' } })));
+      const incompleteContext = new RouterContextProvider();
+      await loadUserMiddleware(createMiddlewareArgs(incompleteContext), next);
+      expect(getToken()).toBe('valid-token');
+      expect(incompleteContext.get(authStatusContext)).toBe('unavailable');
+      expect(next).toHaveBeenCalledTimes(3);
     });
   });
 
@@ -98,8 +151,8 @@ describe('auth middlewares', () => {
         email: 'alice@example.com',
         token: 'jwt',
         username: 'alice',
-        bio: '',
-        image: '',
+        bio: null,
+        image: null,
       },
     };
 

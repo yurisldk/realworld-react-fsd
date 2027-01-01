@@ -28,6 +28,14 @@ export default (env = {}) => {
       template: path.resolve(__dirname, 'public', 'index.html'),
       favicon: path.resolve(__dirname, 'public', 'favicon.ico'),
     }),
+    new rspack.CopyRspackPlugin({
+      patterns: [
+        {
+          from: path.resolve(__dirname, 'public', 'default-avatar.svg'),
+          to: 'default-avatar.svg',
+        },
+      ],
+    }),
     new rspack.DefinePlugin({
       __NODE_ENV__: JSON.stringify(process.env.NODE_ENV),
       __API_URL__: JSON.stringify(API_URL),

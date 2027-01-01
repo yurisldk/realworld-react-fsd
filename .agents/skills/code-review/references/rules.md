@@ -40,3 +40,9 @@ The source of truth is [agreement.md](../../references/agreement.md). This file 
 - `CONST-01` (6.3): repeated magic literals or behavior-controlling numbers left inline instead of extracted to a local `UPPER_SNAKE_CASE` constant.
 - `TEST-01` (7.1, 7.2): non-trivial new behavior, state/URL parsing, middleware, action validation, or bug fix shipped without focused tests. Name the exact uncovered scenario.
 - `TEST-02` (7.3): brittle test asserting private implementation details, incidental CSS classes, or leaking mocks/timers/storage across tests.
+
+## RealWorld Spec Compliance
+
+- `SPEC-01` (8.1): `openapi.yaml` or API usage drifts from `realworld-apps/realworld` (`specs/api/openapi.yml`) or introduces incompatible Conduit Minimal CSS v4 changes in `src/app/main.css`.
+- `SPEC-02` (8.2): breaks Conduit invariants - hides avatar on `null`/`""` instead of `UserAvatar` (`/default-avatar.svg`), renames `jwtToken`, renders unsanitized HTML/Markdown or pulls Markdown libs into the `main` entrypoint, regresses canonical redirects/routes (`/profile/:username/favorites`, clean `/`), or crashes form/session failures into `RootErrorBoundary`.
+- `SPEC-03` (8.3): introduces explicitly rejected certification workarounds (`window.__conduit_debug__`, legacy Ionicons v2 CSS) or rewrites the agreed URL query-parameter model without explicit approval.

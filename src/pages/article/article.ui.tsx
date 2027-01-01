@@ -7,13 +7,16 @@ import { formatDate } from '~shared/lib/date';
 import { AsyncErrorCard } from '~shared/ui/async-error-card/async-error-card.ui';
 import { ErrorMessages } from '~shared/ui/error-messages/error-messages.ui';
 import { Spinner } from '~shared/ui/spinner/spinner.ui';
+import { UserAvatar } from '~shared/ui/user-avatar/user-avatar.ui';
 import type { ArticleDeleteActionData } from './actions/article-delete.action';
 import type { ArticleFavoriteToggleActionData } from './actions/article-favorite-toggle.action';
 import type { CommentCreateActionData } from './actions/comment-create.action';
 import type { CommentDeleteActionData } from './actions/comment-delete.action';
 import type { ProfileFollowToggleActionData } from './actions/profile-follow-toggle.action';
 import type { ArticlePageLoaderData } from './article.loader';
+import * as styles from './article.module.css';
 import { articlePaths } from './article.paths';
+import { renderArticleMarkdown } from './render-markdown';
 
 export function ArticlePage() {
   return (
@@ -29,12 +32,7 @@ function ArticleView() {
   return (
     <Suspense fallback={<Spinner />}>
       <Await resolve={articlePromise} errorElement={<ArticleContentError />}>
-        {(articleData) => (
-          <>
-            <ArticleContent article={articleData.article} />
-            <ArticleComments />
-          </>
-        )}
+        {(articleData) => <ArticleContent article={articleData.article} />}
       </Await>
     </Suspense>
   );
@@ -46,6 +44,7 @@ type ArticleContentProps = {
 
 function ArticleContent({ article }: ArticleContentProps) {
   const { title, body, tagList } = article;
+  const sanitizedBodyHtml = renderArticleMarkdown(body);
 
   return (
     <>
@@ -59,7 +58,7 @@ function ArticleContent({ article }: ArticleContentProps) {
       <div className="container page">
         <div className="row article-content">
           <div className="col-md-12">
-            <p>{body}</p>
+            <div className={styles.markdownBody} dangerouslySetInnerHTML={{ __html: sanitizedBodyHtml }} />
             {tagList.length > 0 && (
               <ul className="tag-list">
                 {tagList.map((tag) => (
@@ -77,6 +76,8 @@ function ArticleContent({ article }: ArticleContentProps) {
         <div className="article-actions">
           <ArticleActionsBlock article={article} />
         </div>
+
+        <ArticleComments />
       </div>
     </>
   );
@@ -111,7 +112,9 @@ function ArticleActionsBlock({ article }: ArticleActionsBlockProps) {
   return (
     <>
       <div className="article-meta">
-        <Link to={`/profile/${username}`}>{image && <img src={image} alt={username} />}</Link>
+        <Link to={`/profile/${username}`}>
+          <UserAvatar image={image} alt={username} />
+        </Link>
         <div className="info">
           <Link to={`/profile/${username}`} className="author">
             {username}
@@ -177,8 +180,10 @@ function FollowAuthorButton({ username, following }: FollowAuthorButtonProps) {
       aria-label={isFollowing ? 'Unfollow author' : 'Follow author'}
       className={isFollowing ? 'btn btn-sm btn-secondary' : 'btn btn-sm btn-outline-secondary'}
     >
-      {isFollowing ? <IoRemove size={16} /> : <IoAdd size={16} />}
-      &nbsp; {isFollowing ? 'Unfollow' : 'Follow'} {username}
+      {isFollowing ? <IoRemove size={14} /> : <IoAdd size={14} />}
+      <span>
+        {isFollowing ? 'Unfollow' : 'Follow'} {username}
+      </span>
     </button>
   );
 }
@@ -224,8 +229,8 @@ function FavoriteArticleButton({ favorited, favoritesCount }: FavoriteArticleBut
       aria-label={isFavorited ? 'Unfavorite article' : 'Favorite article'}
       className={isFavorited ? 'btn btn-sm btn-primary' : 'btn btn-sm btn-outline-primary'}
     >
-      <IoHeart size={16} />
-      &nbsp;{isFavorited ? 'Unfavorite' : 'Favorite'}&nbsp;Post&nbsp;
+      <IoHeart size={14} />
+      <span>{isFavorited ? 'Unfavorite' : 'Favorite'} Article</span>
       <span className="counter">({Math.max(0, optimisticFavoritesCount)})</span>
     </button>
   );
@@ -236,7 +241,8 @@ function EditArticleButton() {
 
   return (
     <Link to={`/editor/${slug}`} className="btn btn-sm btn-outline-secondary">
-      <IoCreateOutline size={16} /> Edit Article
+      <IoCreateOutline size={14} />
+      <span>Edit Article</span>
     </Link>
   );
 }
@@ -258,7 +264,8 @@ function DeleteArticleButton() {
       disabled={deleteArticlePending}
       className="btn btn-sm btn-outline-danger"
     >
-      <IoTrash size={16} /> Delete Article
+      <IoTrash size={14} />
+      <span>Delete Article</span>
     </button>
   );
 }
@@ -267,14 +274,12 @@ function ArticleComments() {
   const { commentsPromise } = useLoaderData<ArticlePageLoaderData>();
 
   return (
-    <div className="container page">
-      <div className="row">
-        <Suspense fallback={<Spinner />}>
-          <Await resolve={commentsPromise} errorElement={<CommentsListError />}>
-            {(commentsData) => <CommentsList commentsData={commentsData} />}
-          </Await>
-        </Suspense>
-      </div>
+    <div className="row">
+      <Suspense fallback={<Spinner />}>
+        <Await resolve={commentsPromise} errorElement={<CommentsListError />}>
+          {(commentsData) => <CommentsList commentsData={commentsData} />}
+        </Await>
+      </Suspense>
     </div>
   );
 }
@@ -303,14 +308,10 @@ function CommentsList({ commentsData }: CommentsListProps) {
             <p className="card-text">{body}</p>
           </div>
           <div className="card-footer">
-            {author.image && (
-              <>
-                <Link to={`/profile/${author.username}`} className="comment-author">
-                  <img src={author.image} className="comment-author-img" alt={author.username} />
-                </Link>
-                &nbsp;
-              </>
-            )}
+            <Link to={`/profile/${author.username}`} className="comment-author">
+              <UserAvatar image={author.image} className="comment-author-img" alt={author.username} />
+            </Link>
+            &nbsp;
             <Link to={`/profile/${author.username}`} className="comment-author">
               {author.username}
             </Link>
@@ -339,6 +340,7 @@ function DeleteCommentButton({ slug, id }: DeleteCommentButtonProps) {
           type="submit"
           disabled={deleteCommentPending}
           aria-label="Delete comment"
+          className={styles.deleteCommentButton}
           data-test="comment-delete-button"
         >
           <IoTrash size={16} />
@@ -370,6 +372,7 @@ function CreateCommentForm() {
         method="POST"
         action={articlePaths.getCommentsPath(slug)}
         className="card comment-form"
+        noValidate
       >
         <fieldset disabled={createCommentPending}>
           <div className="card-block">
@@ -383,7 +386,7 @@ function CreateCommentForm() {
             />
           </div>
           <div className="card-footer">
-            {image && <img src={image} className="comment-author-img" alt={username} />}
+            <UserAvatar image={image} className="comment-author-img" alt={username} />
             <button
               className="btn btn-sm btn-primary"
               type="submit"

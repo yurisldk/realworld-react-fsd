@@ -14,14 +14,14 @@ export async function userLoginAction({ request }: ActionFunctionArgs) {
   const formData = await request.formData();
   const rawFields = Object.fromEntries(formData);
   const email = typeof rawFields.email === 'string' ? rawFields.email.trim() : '';
-  const password = typeof rawFields.password === 'string' ? rawFields.password.trim() : '';
+  const password = typeof rawFields.password === 'string' ? rawFields.password : '';
 
-  if (!email || !password) {
+  if (!email || !password.trim()) {
     return {
       ok: false as const,
       errors: {
         ...(!email ? { email: ["can't be blank"] } : {}),
-        ...(!password ? { password: ["can't be blank"] } : {}),
+        ...(!password.trim() ? { password: ["can't be blank"] } : {}),
       },
     };
   }
@@ -36,12 +36,12 @@ export async function userLoginAction({ request }: ActionFunctionArgs) {
     const response = await login(validation.data, { signal: request.signal });
     setToken(response.data.user.token);
     queryClient.setQueryData(getGetCurrentUserQueryKey(), response);
-    return redirect('/settings');
+    return redirect('/');
   } catch (error) {
     if (isApiTransportError(error) && error.status === 401) {
       return {
         ok: false as const,
-        errors: error.info?.errors ?? { 'email or password': ['is invalid'] },
+        errors: error.info?.errors ?? { credentials: ['invalid'] },
       };
     }
 

@@ -5,19 +5,17 @@ import { UpdateArticleBody } from '~shared/api/generated/schemas/updateArticleBo
 import { handleApiError } from '~shared/api/handleApiError';
 import { validateSchema } from '~shared/api/validateSchema';
 
-function parseTags(value: FormDataEntryValue | null) {
-  if (!value) {
-    return [];
-  }
+function parseTags(formData: FormData) {
+  const pillTags = formData
+    .getAll('tagList')
+    .filter((entry): entry is string => typeof entry === 'string')
+    .map((tag) => tag.trim())
+    .filter(Boolean);
 
-  return Array.from(
-    new Set(
-      String(value)
-        .split(/[\s,]+/)
-        .map((tag) => tag.trim())
-        .filter(Boolean),
-    ),
-  );
+  const rawPendingTag = formData.get('tagInput');
+  const pendingTag = typeof rawPendingTag === 'string' ? rawPendingTag.trim() : '';
+
+  return Array.from(new Set(pendingTag ? [...pillTags, pendingTag] : pillTags));
 }
 
 export async function articleUpdateAction({ request, params }: ActionFunctionArgs) {
@@ -44,7 +42,7 @@ export async function articleUpdateAction({ request, params }: ActionFunctionArg
   }
 
   const validation = validateSchema(UpdateArticleBody, {
-    article: { title, description, body, tagList: parseTags(fields.tagList) },
+    article: { title, description, body, tagList: parseTags(formData) },
   });
 
   if (!validation.ok) {

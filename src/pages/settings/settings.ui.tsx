@@ -13,7 +13,10 @@ export function SettingsPage() {
 
   const isUpdating = updateFetcher.state !== 'idle';
   const isLoggingOut = logoutFetcher.state !== 'idle';
-  const formKey = updateFetcher.data?.ok ? updateFetcher.data.resetKey : 'settings-form';
+
+  const handleLogout = () => {
+    logoutFetcher.submit(null, { method: 'post', action: settingsPaths.logoutPath });
+  };
 
   return (
     <div className="settings-page">
@@ -24,16 +27,16 @@ export function SettingsPage() {
 
             {updateFetcher.data && !updateFetcher.data.ok && <ErrorMessages errors={updateFetcher.data.errors} />}
 
-            <updateFetcher.Form key={formKey} method="post" action={settingsPaths.updatePath}>
+            <updateFetcher.Form method="post" action={settingsPaths.updatePath} noValidate>
               <fieldset disabled={isUpdating || isLoggingOut}>
                 <fieldset className="form-group">
                   <input
                     className="form-control"
-                    type="url"
+                    type="text"
                     name="image"
                     placeholder="URL of profile picture"
                     autoComplete="photo"
-                    defaultValue={image}
+                    defaultValue={image ?? ''}
                   />
                 </fieldset>
                 <fieldset className="form-group">
@@ -86,11 +89,14 @@ export function SettingsPage() {
               </fieldset>
             </updateFetcher.Form>
             <hr />
-            <logoutFetcher.Form method="post" action={settingsPaths.logoutPath}>
-              <button className="btn btn-outline-danger" type="submit" disabled={isUpdating || isLoggingOut}>
-                {isLoggingOut ? 'Logging out...' : 'Or click here to logout.'}
-              </button>
-            </logoutFetcher.Form>
+            <button
+              className="btn btn-outline-danger"
+              type="button"
+              onClick={handleLogout}
+              disabled={isUpdating || isLoggingOut}
+            >
+              {isLoggingOut ? 'Logging out...' : 'Or click here to logout.'}
+            </button>
           </div>
         </div>
       </div>

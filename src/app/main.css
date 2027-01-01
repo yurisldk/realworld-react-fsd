@@ -1539,3 +1539,22 @@ footer > .container {
   margin-right: 5px;
   cursor: pointer;
 }
+
+/* React icon adapter: vertically center react-icons SVGs in buttons and navbar links. */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.3rem;
+}
+
+.navbar-nav .nav-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.navbar-nav .nav-link .user-pic {
+  float: none;
+  margin-right: 0;
+}

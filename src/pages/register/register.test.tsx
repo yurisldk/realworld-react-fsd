@@ -19,7 +19,6 @@ function renderRegisterRoute() {
         HydrateFallback: () => null,
         children: [
           { path: '/', element: <div>Home destination</div> },
-          { path: '/settings', element: <div>Settings destination</div> },
           {
             path: '/register',
             middleware: [redirectIfAuthenticatedMiddleware],
@@ -50,7 +49,7 @@ describe('RegisterPage', () => {
     mswServer.close();
   });
 
-  it('registers a new user, stores token, and redirects to /settings', async () => {
+  it('registers a new user, stores token, and redirects to /', async () => {
     const user = userEvent.setup();
     mswServer.use(
       http.post('http://api.test/api/users', () =>
@@ -61,7 +60,7 @@ describe('RegisterPage', () => {
               token: 'new-jwt',
               username: 'newuser',
               bio: null,
-              image: '',
+              image: null,
             },
           },
           { status: 201 },
@@ -76,19 +75,23 @@ describe('RegisterPage', () => {
     await user.type(screen.getByPlaceholderText('Password'), 'secret123');
     await user.click(screen.getByRole('button', { name: 'Sign up' }));
 
-    expect(await screen.findByText('Settings destination')).toBeInTheDocument();
+    expect(await screen.findByText('Home destination')).toBeInTheDocument();
     expect(getToken()).toBe('new-jwt');
   });
 
-  it('displays 422 duplicate errors from server', async () => {
+  it('displays 409 conflict and network errors inline', async () => {
     const user = userEvent.setup();
+    let mode: '409' | 'network' = '409';
     mswServer.use(
-      http.post('http://api.test/api/users', () =>
-        HttpResponse.json(
-          { errors: { email: ['has already been taken'], username: ['has already been taken'] } },
-          { status: 422 },
-        ),
-      ),
+      http.post('http://api.test/api/users', () => {
+        if (mode === '409') {
+          return HttpResponse.json(
+            { errors: { email: ['has already been taken'], username: ['has already been taken'] } },
+            { status: 409 },
+          );
+        }
+        return HttpResponse.error();
+      }),
     );
 
     renderRegisterRoute();
@@ -101,6 +104,10 @@ describe('RegisterPage', () => {
     expect(await screen.findByText('email has already been taken')).toBeInTheDocument();
     expect(screen.getByText('username has already been taken')).toBeInTheDocument();
     expect(getToken()).toBeNull();
+
+    mode = 'network';
+    await user.click(screen.getByRole('button', { name: 'Sign up' }));
+    expect(await screen.findByText(/Unable to connect/i)).toBeInTheDocument();
   });
 
   it('redirects already authenticated users to /', async () => {
@@ -112,8 +119,8 @@ describe('RegisterPage', () => {
             email: 'alice@example.com',
             token: 'active-jwt',
             username: 'alice',
-            bio: '',
-            image: '',
+            bio: null,
+            image: null,
           },
         }),
       ),

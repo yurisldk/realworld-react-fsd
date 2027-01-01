@@ -50,8 +50,13 @@ export function parseHomeSearchParams(searchParams: URLSearchParams): HomeSearch
 export function toHomeSearch(params: HomeSearchParams) {
   const nextSearchParams = new URLSearchParams();
 
-  nextSearchParams.set('limit', String(params.limit));
-  nextSearchParams.set('offset', String(params.offset));
+  if (params.limit !== DEFAULT_LIMIT) {
+    nextSearchParams.set('limit', String(params.limit));
+  }
+
+  if (params.offset !== DEFAULT_OFFSET) {
+    nextSearchParams.set('offset', String(params.offset));
+  }
 
   if (params.feed === 'personal') {
     nextSearchParams.set('feed', 'personal');

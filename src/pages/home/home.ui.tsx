@@ -1,18 +1,18 @@
 import { Suspense } from 'react';
 import { IoHeart } from 'react-icons/io5';
-import { Await, Link, useFetcher, useLoaderData, useLocation } from 'react-router';
+import { Await, Link, useFetcher, useLoaderData } from 'react-router';
 import type { ArticlePreview } from '~shared/api/generated/schemas/articlePreview.zod';
-import type { GetArticlesParams } from '~shared/api/generated/schemas/getArticlesParams.zod';
 import type { MultipleArticlesResponse } from '~shared/api/generated/schemas/multipleArticlesResponse.zod';
 import { formatDate } from '~shared/lib/date';
 import { AsyncErrorCard } from '~shared/ui/async-error-card/async-error-card.ui';
 import { ErrorMessages } from '~shared/ui/error-messages/error-messages.ui';
 import { Spinner } from '~shared/ui/spinner/spinner.ui';
+import { UserAvatar } from '~shared/ui/user-avatar/user-avatar.ui';
 import type { ArticleFavoriteToggleActionData } from './actions/article-favorite-toggle.action';
 import type { HomePageLoaderData } from './home.loader';
 import { homePaths } from './home.paths';
 import type { HomeSearchParams } from './home.state';
-import { getGlobalFeedLink, getPersonalFeedLink, getTagFeedLink } from './home.state';
+import { getGlobalFeedLink, getPersonalFeedLink, getTagFeedLink, toHomeSearch } from './home.state';
 
 export function HomePage() {
   return (
@@ -51,7 +51,7 @@ function HomeFeed() {
             <li className="nav-item">
               <Link
                 className={navigation.isPersonalActive ? 'nav-link active' : 'nav-link'}
-                to={{ search: getPersonalFeedLink(searchParams) }}
+                to={{ pathname: '/', search: getPersonalFeedLink(searchParams) }}
                 replace
                 aria-current={navigation.isPersonalActive ? 'page' : undefined}
               >
@@ -63,7 +63,7 @@ function HomeFeed() {
           <li className="nav-item">
             <Link
               className={navigation.isGlobalActive ? 'nav-link active' : 'nav-link'}
-              to={{ search: getGlobalFeedLink(searchParams) }}
+              to={{ pathname: '/', search: getGlobalFeedLink(searchParams) }}
               replace
               aria-current={navigation.isGlobalActive ? 'page' : undefined}
             >
@@ -86,6 +86,7 @@ function HomeFeed() {
               articles={articlesData.articles}
               articlesCount={articlesData.articlesCount}
               searchParams={searchParams}
+              isPersonalFeed={navigation.isPersonalActive}
             />
           )}
         </Await>
@@ -97,14 +98,23 @@ function HomeFeed() {
 type HomeArticlesListProps = {
   articles: MultipleArticlesResponse['articles'];
   articlesCount: MultipleArticlesResponse['articlesCount'];
-  searchParams: GetArticlesParams;
+  searchParams: HomeSearchParams;
+  isPersonalFeed: boolean;
 };
 
-function HomeArticlesList({ articles, articlesCount, searchParams }: HomeArticlesListProps) {
+function HomeArticlesList({ articles, articlesCount, searchParams, isPersonalFeed }: HomeArticlesListProps) {
   if (articles.length === 0) {
     return (
       <>
-        <div className="article-preview">No articles are here... yet.</div>
+        <div className="empty-feed-message">
+          No articles are here... yet.
+          {isPersonalFeed && (
+            <>
+              {' '}
+              <Link to="/">Browse Global Feed</Link>
+            </>
+          )}
+        </div>
         <HomeArticleListPagination searchParams={searchParams} articlesCount={articlesCount} />
       </>
     );
@@ -135,7 +145,9 @@ function HomeArticlePreviewCard({ article }: HomeArticlePreviewCardProps) {
   return (
     <div className="article-preview" data-test="article-preview">
       <div className="article-meta">
-        <Link to={`/profile/${username}`}>{image && <img src={image} alt={username} />}</Link>
+        <Link to={`/profile/${username}`}>
+          <UserAvatar image={image} alt={username} />
+        </Link>
 
         <div className="info">
           <Link className="author" to={`/profile/${username}`}>
@@ -208,26 +220,19 @@ function HomeFavoriteButton({ article }: HomeFavoriteButtonProps) {
       className={isFavorited ? 'btn btn-sm pull-xs-right btn-primary' : 'btn btn-sm pull-xs-right btn-outline-primary'}
     >
       <IoHeart size={14} />
-      &nbsp;{Math.max(0, optimisticFavoritesCount)}
+      <span>{Math.max(0, optimisticFavoritesCount)}</span>
     </button>
   );
 }
 
 type HomeArticleListPaginationProps = {
-  searchParams: GetArticlesParams;
+  searchParams: HomeSearchParams;
   articlesCount: number;
 };
 
 function HomeArticleListPagination({ searchParams, articlesCount }: HomeArticleListPaginationProps) {
   const limit = Math.max(searchParams.limit, 1);
   const pageOffsets = Array.from({ length: Math.ceil(articlesCount / limit) }, (_, index) => index * limit);
-  const location = useLocation();
-
-  function buildPaginationSearchParams(offset: number) {
-    const nextSearchParams = new URLSearchParams(location.search);
-    nextSearchParams.set('offset', String(offset));
-    return `?${nextSearchParams.toString()}`;
-  }
 
   if (pageOffsets.length <= 1) {
     return null;
@@ -242,7 +247,7 @@ function HomeArticleListPagination({ searchParams, articlesCount }: HomeArticleL
           <li key={`page-${offset}`} className={isActive ? 'page-item active' : 'page-item'}>
             <Link
               className="page-link"
-              to={{ search: buildPaginationSearchParams(offset) }}
+              to={{ pathname: '/', search: toHomeSearch({ ...searchParams, offset }) }}
               aria-current={isActive ? 'page' : undefined}
             >
               {pageIndex + 1}
@@ -279,7 +284,12 @@ function TagList({ tags, searchParams }: TagListProps) {
   return (
     <div className="tag-list">
       {tags.map((tag) => (
-        <Link key={tag} className="tag-pill tag-default" to={{ search: getTagFeedLink(searchParams, tag) }} replace>
+        <Link
+          key={tag}
+          className="tag-pill tag-default"
+          to={{ pathname: '/', search: getTagFeedLink(searchParams, tag) }}
+          replace
+        >
           {tag}
         </Link>
       ))}

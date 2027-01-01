@@ -1,55 +1,56 @@
 import { describe, expect, it } from 'vitest';
 import {
-  getProfileArticlesLink,
-  getProfileFavoritedLink,
+  getProfileArticlesPath,
+  getProfileFavoritedPath,
   getProfileNavigation,
-  parseProfileSearchParams,
+  getProfileTab,
+  parseProfilePagination,
+  toProfileArticlesQueryParams,
   toProfileSearch,
 } from './profile.state';
 
 describe('profile.state', () => {
-  it('defaults to the profile username as author with default pagination', () => {
-    const result = parseProfileSearchParams(new URLSearchParams(), 'alice');
-
-    expect(result).toEqual({ limit: 10, offset: 0, author: 'alice' });
+  it('parses pagination with defaults and rejects out-of-range values', () => {
+    expect(parseProfilePagination(new URLSearchParams())).toEqual({ limit: 10, offset: 0 });
+    expect(parseProfilePagination(new URLSearchParams('limit=0&offset=-5'))).toEqual({ limit: 10, offset: 0 });
+    expect(parseProfilePagination(new URLSearchParams('limit=20&offset=10'))).toEqual({ limit: 20, offset: 10 });
   });
 
-  it('prefers favorited filter over author filter when both are provided', () => {
-    const searchParams = new URLSearchParams('limit=5&offset=10&author=alice&favorited=alice');
-
-    const result = parseProfileSearchParams(searchParams, 'alice');
-
-    expect(result).toEqual({ limit: 5, offset: 10, favorited: 'alice' });
+  it('omits default limit and offset from profile search string', () => {
+    expect(toProfileSearch({ limit: 10, offset: 0 })).toBe('');
+    expect(toProfileSearch({ limit: 10, offset: 20 })).toBe('?offset=20');
+    expect(toProfileSearch({ limit: 20, offset: 0 })).toBe('?limit=20');
+    expect(toProfileSearch({ limit: 20, offset: 10 })).toBe('?limit=20&offset=10');
   });
 
-  it('resets offset to 0 when switching between author and favorited tabs', () => {
-    const current = { limit: 10, offset: 30, author: 'alice' };
+  it('resolves tab from pathname and builds clean article and favorites paths', () => {
+    expect(getProfileTab('/profile/alice')).toBe('author');
+    expect(getProfileTab('/profile/alice/favorites')).toBe('favorites');
+    expect(getProfileTab('/profile/alice/favorites/')).toBe('favorites');
 
-    expect(getProfileFavoritedLink(current, 'alice')).toBe('?limit=10&offset=0&favorited=alice');
-    expect(getProfileArticlesLink({ limit: 10, offset: 30, favorited: 'alice' }, 'alice')).toBe(
-      '?limit=10&offset=0&author=alice',
-    );
+    expect(getProfileArticlesPath('alice', { limit: 10, offset: 30 })).toBe('/profile/alice');
+    expect(getProfileFavoritedPath('alice', { limit: 10, offset: 30 })).toBe('/profile/alice/favorites');
+    expect(getProfileFavoritedPath('alice', { limit: 20, offset: 30 })).toBe('/profile/alice/favorites?limit=20');
   });
 
-  it('serializes and resolves active tab navigation flags', () => {
-    const favoritedParams = { limit: 10, offset: 0, favorited: 'alice' };
-
-    expect(toProfileSearch(favoritedParams)).toBe('?limit=10&offset=0&favorited=alice');
-    expect(getProfileNavigation(favoritedParams)).toEqual({
+  it('resolves active tab flags and API query params constrained to profile username', () => {
+    expect(getProfileNavigation('author')).toEqual({
+      isAuthorFeedActive: true,
+      isFavoritedFeedActive: false,
+    });
+    expect(getProfileNavigation('favorites')).toEqual({
       isAuthorFeedActive: false,
       isFavoritedFeedActive: true,
     });
-  });
 
-  it('constrains author and favorited filters to the profile username', () => {
-    expect(parseProfileSearchParams(new URLSearchParams('author=bob'), 'alice')).toEqual({
+    expect(toProfileArticlesQueryParams('alice', 'author', { limit: 10, offset: 0 })).toEqual({
       limit: 10,
       offset: 0,
       author: 'alice',
     });
-    expect(parseProfileSearchParams(new URLSearchParams('favorited=bob'), 'alice')).toEqual({
+    expect(toProfileArticlesQueryParams('alice', 'favorites', { limit: 10, offset: 10 })).toEqual({
       limit: 10,
-      offset: 0,
+      offset: 10,
       favorited: 'alice',
     });
   });
