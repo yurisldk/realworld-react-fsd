@@ -28,10 +28,10 @@ src/pages/<page>/
 - 2.1 Define root composition in `src/app/browser-router.tsx` and expose each page as a `RouteObject` (`satisfies RouteObject`) with `lazy` loading for components, loaders, and actions.
 - 2.2 Handle authentication via React Router middleware and context (`loadUserMiddleware`, `requireAuthMiddleware`, `redirectIfAuthenticatedMiddleware`, `userContext`) rather than ad-hoc redirects inside components.
 - 2.3 In loaders, pass `request.signal` to API calls and return unawaited `queryClient.query(...)` promises for deferred page content consumed by `<Suspense>`, `<Await>`, and `<AsyncErrorCard>`.
-- 2.4 Keep list/filter/pagination state in URL search params. Parse and sanitize with `zod/mini` + `zod.catch(...)`, and canonicalize invalid/missing query strings with `throw replace(...)` in the loader.
+- 2.4 Keep list/filter/pagination state in URL search params. Parse and sanitize with `zod/mini` + `zod.catch(...)`, omit default `limit`/`offset` values to keep `/` and `/profile/:username` clean, and canonicalize invalid or redundant query strings with `throw replace(...)` in the loader.
 - 2.5 Implement mutations as React Router actions (or child resource routes for inline actions like favorite/follow/comments). Drive optimistic UI from keyed `useFetcher({ key })` and `fetcher.formData`, not duplicated local state.
 - 2.6 Validate `formData` in actions with `validateSchema(...)` before calling API endpoints. Return `ActionResult<T>` (`{ ok: true, ... }` or `{ ok: false, errors }`) or a `Response` / `redirect(...)`.
-- 2.7 Route API failures through `handleApiError(error)` so 401 clears token and user cache and bubbles to `RootErrorBoundary`, while 422/403 returns structured field errors for `<ErrorMessages />`.
+- 2.7 Route action API failures through `handleApiError(error)` so `400`/`401`/`403`/`404`/`409`/`422`/`5xx` and network errors render inline in `<ErrorMessages />` instead of crashing into `RootErrorBoundary`. In `loadUserMiddleware`, clear token and cache on any `4xx` and continue as guest; on `5xx`, network failures, or invalid payloads, preserve the stored token, mark auth status `unavailable`, and keep navigation and Global Feed working.
 
 ## 3. Generated API Layer
 
@@ -72,3 +72,19 @@ src/pages/<page>/
 - 7.1 Follow `.agents/skills/testing/SKILL.md` for all new or updated tests.
 - 7.2 Cover non-trivial pure logic (state/URL parsers, validators, error handlers), auth middleware, and critical user/action flows with focused behavioral tests. Do not write tests solely for coverage numbers or behavior-free wiring.
 - 7.3 Prefer Testing Library semantic queries (`getByRole`, `getByLabelText`, `getByPlaceholderText`, `getByText`). Use `data-test` / `data-testid` only when semantic queries are unavailable or ambiguous.
+
+## 8. RealWorld Spec Compliance
+
+- 8.1 Source of truth: `https://github.com/realworld-apps/realworld` (`specs/api/openapi.yml`, `assets/theme/styles.css`, `routing.md`, `templates.md`). Do not drift from the official API contract or break Conduit Minimal CSS v4 (`src/app/main.css`).
+- 8.2 Preserve core Conduit UX and resilience invariants:
+  - Nullable `User.bio`/`image` and `Profile.bio`/`image` with `/default-avatar.svg` fallback (`UserAvatar`) in every avatar slot.
+  - JWT stored under `jwtToken` in `localStorage` (`src/shared/api/auth-storage.ts`).
+  - Sanitized Markdown rendering (`marked` + `dompurify`) isolated inside the lazy `ArticlePage` chunk; never render unsanitized HTML.
+  - Interactive tag pills in the editor (add on `Enter`, remove on click, send `tagList: []` when all tags are cleared).
+  - Canonical redirects: login, register, and logout => `/`; Settings update => `/profile/:username`.
+  - Clean default URLs (`/` and `/profile/:username` without default `limit`/`offset`) and `/profile/:username/favorites` route.
+  - `noValidate` on Conduit forms with unified `.error-messages` display, `type="text"` for Settings `image`, single `type="submit"` on Settings, `.empty-feed-message` for empty feeds, and resilient `auth-fetch` / `loadUserMiddleware` / `handleApiError`.
+- 8.3 Intentional deviations (do not reintroduce these anti-patterns or rewrite them without explicit discussion):
+  - No `window.__conduit_debug__` test backdoor on `window`.
+  - `react-icons` instead of legacy Ionicons v2 CSS font.
+  - URL query-parameter model for home filters and pagination (`/?feed=personal`, `/?tag=<tag>`, `?offset=<n>&limit=<n>`) rather than `/tag/:tag`, `/?feed=following`, or `?page=N`.

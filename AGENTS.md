@@ -5,6 +5,7 @@
 - Public open-source repository. Never commit secrets, personal data, or machine-local paths.
 - Default runtime values (`API_URL=http://localhost:30400/api`, dev port `30401`) are built into `rspack.config.mjs` and `Dockerfile`; optional local overrides go into a git-ignored `.env` (see `.env.example`). Never commit real credentials or secrets.
 - Generated API artifacts live in `src/shared/api/generated` (git-ignored). Never hand-edit generated files. Change `openapi.yaml` or `orval.config.ts` and run `yarn orval`.
+- **RealWorld spec (source of truth)**: `https://github.com/realworld-apps/realworld` (`specs/api/openapi.yml`, `assets/theme/styles.css`, `docs/src/content/docs/specifications/frontend/{routing,templates}.md`) is the source of truth for the HTTP contract, Conduit Minimal CSS v4 theme, routes, and core UI behavior. Keep `openapi.yaml` aligned with `specs/api/openapi.yml` and preserve the spec invariants and documented deviations in `.agents/references/agreement.md` (Section 8).
 - Commit only on explicit request. Never push without confirmation and never bypass git hooks with `--no-verify`.
 
 ## Architecture
