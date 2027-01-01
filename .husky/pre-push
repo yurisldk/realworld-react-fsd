@@ -1,1 +1,1 @@
-yarn test --no-coverage
+yarn test

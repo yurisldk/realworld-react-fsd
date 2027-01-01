@@ -64,14 +64,14 @@ Production builds enforce a `400 KiB` initial entrypoint budget via route code-s
 
 ## Commands
 
-| Command         | What it does                                                              |
-| --------------- | ------------------------------------------------------------------------- |
-| `yarn dev`      | Start Webpack dev server (`http://localhost:30401`)                       |
-| `yarn build`    | Build production bundle (`--env analyzer=true` for Bundle Analyzer)       |
-| `yarn test`     | Run Jest + Testing Library + MSW tests (`--coverage` for coverage report) |
-| `yarn test:e2e` | Run Playwright smoke suite (requires running backend on `:30400`)         |
-| `yarn lint`     | Run ESLint across the repository (`--fix` to auto-fix)                    |
-| `yarn validate` | Run Prettier check, ESLint, `dependency-cruiser`, TypeScript, and Jest    |
+| Command         | What it does                                                                |
+| --------------- | --------------------------------------------------------------------------- |
+| `yarn dev`      | Start Webpack dev server (`http://localhost:30401`)                         |
+| `yarn build`    | Build production bundle (`--env analyzer=true` for Bundle Analyzer)         |
+| `yarn test`     | Run Vitest + Testing Library + MSW tests (`--coverage` for coverage report) |
+| `yarn test:e2e` | Run Playwright smoke suite (requires running backend on `:30400`)           |
+| `yarn lint`     | Run ESLint across the repository (`--fix` to auto-fix)                      |
+| `yarn validate` | Run Prettier check, ESLint, `dependency-cruiser`, TypeScript, and Vitest    |
 
 Other tools via Yarn: `yarn orval` (regenerate API client/schemas from `openapi.yaml`), `yarn prettier --write .` (format files), `yarn cross-env E2E_BASE_URL=http://localhost:30401 yarn test:e2e` (run Playwright against a running container).
 

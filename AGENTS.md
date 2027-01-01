@@ -11,7 +11,7 @@
 
 - Three-layer page-scoped structure: `src/app` (shell, root router, layout, root error boundary), `src/pages/*` (vertical route slices), `src/shared/*` (API client, router middleware/context, utilities, shared UI).
 - Layer direction is strictly `app -> pages -> shared`. `src/shared` must not import from `src/pages` or `src/app`; a page slice must not import from another page slice or `src/app`; no circular dependencies.
-- Stack: React 19, TypeScript, React Router 7 (lazy routes, middleware, context, loaders, actions, `useFetcher`), TanStack Query 5, Zod 4 (`zod/mini`), Orval 8, Webpack 5, Jest 29, Testing Library 16, MSW 2.
+- Stack: React 19, TypeScript, React Router 7 (lazy routes, middleware, context, loaders, actions, `useFetcher`), TanStack Query 5, Zod 4 (`zod/mini`), Orval 8, Webpack 5, Vitest 5, Testing Library 16, MSW 2.
 - Path aliases: `~app/*`, `~pages/*`, `~shared/*`.
 
 ## Workflows and Skills
@@ -24,11 +24,11 @@
 
 ## Verification
 
-- Validate changed files (check-only Prettier, ESLint, `tsc`, `depcruise`, adjacent Jest tests):
+- Validate changed files (check-only Prettier, ESLint, `tsc`, `depcruise`, adjacent Vitest tests):
   `.agents/skills/code-review/scripts/validate.sh [base-ref]`
-- Full quality check: `yarn validate` (Prettier check, ESLint, `depcruise`, `tsc --noEmit`, Jest)
+- Full quality check: `yarn validate` (Prettier check, ESLint, `depcruise`, `tsc --noEmit`, Vitest)
 - Regenerate API client and `zod/mini` schemas after `openapi.yaml` changes: `yarn orval`
-- Run targeted tests: `yarn test --no-coverage <path>`
+- Run targeted tests: `yarn test <path>`
 - E2E smoke tests (Playwright, against running backend): `yarn test:e2e`
 - Production build: `yarn build`
 - Never weaken checks (`@ts-ignore`, `eslint-disable`, skipped tests) to force a pass. Report only commands actually run and observed results.

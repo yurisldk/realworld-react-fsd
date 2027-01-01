@@ -1,7 +1,7 @@
-import { afterAll, afterEach, beforeAll, describe, expect, it } from '@jest/globals';
 import { render, screen } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import { createMemoryRouter, redirect, RouterProvider } from 'react-router';
+import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { clearToken, setToken } from '~shared/api/auth-storage';
 import { queryClient } from '~shared/api/queryClient';
 import { loadUserMiddleware } from '~shared/lib/react-router/loadUserMiddleware';

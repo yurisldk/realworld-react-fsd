@@ -1,5 +1,5 @@
-import { afterAll, afterEach, beforeAll, describe, expect, it } from '@jest/globals';
 import { http, HttpResponse } from 'msw';
+import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { mswServer } from '~shared/lib/test/msw-server';
 import { apiFetch } from './auth-fetch';
 import { clearToken, setToken } from './auth-storage';

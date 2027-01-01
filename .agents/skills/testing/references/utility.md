@@ -3,7 +3,7 @@
 Use this pattern for pure functions such as URL state parsers (`home.state.ts`, `profile.state.ts`), schema validators (`validateSchema.ts`), and date/error helpers: small inline inputs, behavior-driven names, exact expected outputs, no module mocks.
 
 ```ts
-import { describe, expect, it } from '@jest/globals';
+import { describe, expect, it } from 'vitest';
 import { parseHomeSearchParams } from '~pages/home/home.state';
 
 describe('parseHomeSearchParams', () => {

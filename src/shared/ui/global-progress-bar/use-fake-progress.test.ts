@@ -1,14 +1,14 @@
-import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals';
 import { act, renderHook } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useFakeProgress } from './use-fake-progress';
 
 describe('useFakeProgress', () => {
   beforeEach(() => {
-    jest.useFakeTimers();
+    vi.useFakeTimers();
   });
 
   afterEach(() => {
-    jest.useRealTimers();
+    vi.useRealTimers();
   });
 
   it('starts finished with zero progress when mounted idle', () => {
@@ -16,7 +16,7 @@ describe('useFakeProgress', () => {
 
     expect(result.current.isFinished).toBe(true);
     expect(result.current.progress).toBe(0);
-    expect(jest.getTimerCount()).toBe(0);
+    expect(vi.getTimerCount()).toBe(0);
   });
 
   it('starts at minimum, advances on interval, and finishes after animationDuration when stopped', () => {
@@ -35,7 +35,7 @@ describe('useFakeProgress', () => {
     expect(result.current.progress).toBe(0.08);
 
     act(() => {
-      jest.advanceTimersByTime(800);
+      vi.advanceTimersByTime(800);
     });
 
     expect(result.current.progress).toBeGreaterThan(0.08);
@@ -47,7 +47,7 @@ describe('useFakeProgress', () => {
     expect(result.current.isFinished).toBe(false);
 
     act(() => {
-      jest.advanceTimersByTime(200);
+      vi.advanceTimersByTime(200);
     });
 
     expect(result.current.isFinished).toBe(true);

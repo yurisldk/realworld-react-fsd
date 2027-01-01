@@ -1,5 +1,5 @@
-import { describe, expect, it } from '@jest/globals';
 import { render, screen } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
 import { ErrorMessages } from './error-messages.ui';
 
 describe('ErrorMessages', () => {

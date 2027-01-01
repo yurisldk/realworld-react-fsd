@@ -34,10 +34,10 @@ module.exports = [
   },
   ...tseslint.configs.recommended.map((config) => ({
     ...config,
-    files: ['**/*.{ts,tsx}'],
+    files: ['**/*.{ts,tsx,mts}'],
   })),
   {
-    files: ['e2e/**/*.ts', '*.config.ts'],
+    files: ['e2e/**/*.ts', '*.config.{ts,mts}'],
     languageOptions: {
       ecmaVersion: 'latest',
       sourceType: 'module',

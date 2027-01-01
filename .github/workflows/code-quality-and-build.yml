@@ -41,7 +41,7 @@ jobs:
         run: yarn tsc --noEmit
 
       - name: Test
-        run: yarn test --ci --no-coverage
+        run: yarn test
 
       - name: Build production bundle
         run: yarn build

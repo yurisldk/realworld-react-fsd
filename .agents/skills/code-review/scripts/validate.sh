@@ -5,7 +5,7 @@
 #   without base-ref: staged, unstaged, and untracked changes
 #   with base-ref:    all changes since git merge-base <base-ref> HEAD, committed or uncommitted
 #
-# Runs: Prettier (--check), ESLint (no --fix), tsc (--noEmit), depcruise, and related Jest tests.
+# Runs: Prettier (--check), ESLint (no --fix), tsc (--noEmit), depcruise, and related Vitest tests.
 # Exit code: 0 when every executed check passes, 1 when any check fails, 2 on setup errors.
 # Written for macOS bash 3.2: no mapfile, no associative arrays.
 
@@ -52,7 +52,7 @@ src_ts=()
 any_ts=0
 need_depcruise=0
 need_full_eslint=0
-need_full_jest=0
+need_full_vitest=0
 src_related=()
 
 for f in "${files[@]}"; do
@@ -63,7 +63,11 @@ for f in "${files[@]}"; do
       any_ts=1
       need_depcruise=1
       ;;
-    *.ts|*.tsx)
+    vitest.config.mts)
+      need_full_vitest=1
+      any_ts=1
+      ;;
+    *.ts|*.tsx|*.mts)
       any_ts=1
       ;;
     src/*)
@@ -76,9 +80,6 @@ for f in "${files[@]}"; do
       ;;
     eslint.config.js)
       need_full_eslint=1
-      ;;
-    jest.config.js)
-      need_full_jest=1
       ;;
   esac
 done
@@ -116,7 +117,7 @@ fi
 prettier_files=()
 for f in "${files[@]}"; do
   case "$f" in
-    *.ts|*.tsx|*.js|*.jsx|*.json|*.md|*.css|*.scss|*.html|*.yml|*.yaml)
+    *.ts|*.tsx|*.mts|*.js|*.jsx|*.json|*.md|*.css|*.scss|*.html|*.yml|*.yaml)
       prettier_files+=("$f")
       ;;
   esac
@@ -148,12 +149,12 @@ else
   skip depcruise "no src or dependency-cruiser files changed"
 fi
 
-if [ "$need_full_jest" -eq 1 ]; then
-  run jest ./node_modules/.bin/jest --no-coverage
+if [ "$need_full_vitest" -eq 1 ]; then
+  run vitest ./node_modules/.bin/vitest run
 elif [ ${#src_related[@]} -gt 0 ]; then
-  run jest ./node_modules/.bin/jest --no-coverage --findRelatedTests --passWithNoTests "${src_related[@]}"
+  run vitest ./node_modules/.bin/vitest related --run --passWithNoTests "${src_related[@]}"
 else
-  skip jest "no src or jest config files changed"
+  skip vitest "no src or vitest config files changed"
 fi
 
 echo
