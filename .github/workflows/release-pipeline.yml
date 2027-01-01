@@ -6,6 +6,8 @@ on:
       - 'v*'
   workflow_dispatch:
 
+permissions: {}
+
 env:
   REGISTRY: ghcr.io
   IMAGE_NAME: ${{ github.repository_owner }}/realworld
@@ -35,6 +37,8 @@ jobs:
 
   code-quality-and-build:
     needs: validate-ref
+    permissions:
+      contents: read
     uses: ./.github/workflows/code-quality-and-build.yml
 
   docker-build-push:

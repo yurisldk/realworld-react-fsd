@@ -14,6 +14,9 @@ on:
       - master
       - develop
 
+permissions:
+  contents: read
+
 jobs:
   code-quality-and-build:
     uses: ./.github/workflows/code-quality-and-build.yml
