@@ -73,7 +73,7 @@ function ProfileInfo({ profile }: ProfileInfoProps) {
       {isOwnProfile && (
         <Link to="/settings" className="btn btn-sm btn-outline-secondary action-btn">
           <IoSettingsSharp size={14} />
-          &nbsp; Edit Profile Settings
+          <span>Edit Profile Settings</span>
         </Link>
       )}
     </>
@@ -121,7 +121,9 @@ function ProfileFollowButton({ profile }: ProfileFollowButtonProps) {
       className={isFollowing ? 'btn btn-sm btn-secondary action-btn' : 'btn btn-sm btn-outline-secondary action-btn'}
     >
       {isFollowing ? <IoRemove size={14} /> : <IoAdd size={14} />}
-      &nbsp; {isFollowing ? 'Unfollow' : 'Follow'} {profile.username}
+      <span>
+        {isFollowing ? 'Unfollow' : 'Follow'} {profile.username}
+      </span>
     </button>
   );
 }
@@ -294,7 +296,7 @@ function ProfileFavoriteButton({ article }: ProfileFavoriteButtonProps) {
       className={isFavorited ? 'btn btn-sm pull-xs-right btn-primary' : 'btn btn-sm pull-xs-right btn-outline-primary'}
     >
       <IoHeart size={14} />
-      &nbsp;{Math.max(0, optimisticFavoritesCount)}
+      <span>{Math.max(0, optimisticFavoritesCount)}</span>
     </button>
   );
 }

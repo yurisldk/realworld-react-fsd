@@ -64,17 +64,20 @@ function UserLinks({ user }: UserLinksProps) {
     <>
       <li className="nav-item">
         <NavLink className="nav-link" to="/editor" end>
-          <IoCreateOutline size={16} /> New Article
+          <IoCreateOutline size={16} />
+          <span>New Article</span>
         </NavLink>
       </li>
       <li className="nav-item">
         <NavLink className="nav-link" to="/settings">
-          <IoSettingsSharp size={16} /> Settings
+          <IoSettingsSharp size={16} />
+          <span>Settings</span>
         </NavLink>
       </li>
       <li className="nav-item">
         <NavLink className="nav-link" to={`/profile/${username}`}>
-          <UserAvatar className="user-pic" image={image} alt={username} /> {username}
+          <UserAvatar className="user-pic" image={image} alt={username} />
+          <span>{username}</span>
         </NavLink>
       </li>
     </>

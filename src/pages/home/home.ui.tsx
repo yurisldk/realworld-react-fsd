@@ -220,7 +220,7 @@ function HomeFavoriteButton({ article }: HomeFavoriteButtonProps) {
       className={isFavorited ? 'btn btn-sm pull-xs-right btn-primary' : 'btn btn-sm pull-xs-right btn-outline-primary'}
     >
       <IoHeart size={14} />
-      &nbsp;{Math.max(0, optimisticFavoritesCount)}
+      <span>{Math.max(0, optimisticFavoritesCount)}</span>
     </button>
   );
 }

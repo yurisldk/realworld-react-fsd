@@ -1,3 +1,35 @@
+.markdownBody blockquote {
+  margin: 0 0 1.5rem;
+  padding: 0.25rem 1rem;
+  border-left: 3px solid var(--border);
+  color: var(--text-muted);
+}
+
+.markdownBody blockquote p:last-child {
+  margin-bottom: 0;
+}
+
+.markdownBody code {
+  padding: 0.15rem 0.35rem;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 0.9em;
+  background-color: var(--bg-light);
+  border-radius: 0.25rem;
+}
+
+.markdownBody pre {
+  margin: 0 0 1.5rem;
+  padding: 1rem 1.25rem;
+  overflow-x: auto;
+  background-color: var(--bg-light);
+  border-radius: 0.5rem;
+}
+
+.markdownBody pre code {
+  padding: 0;
+  background: transparent;
+}
+
 .deleteCommentButton {
   display: inline-flex;
   align-items: center;

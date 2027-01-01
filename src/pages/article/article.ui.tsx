@@ -58,7 +58,7 @@ function ArticleContent({ article }: ArticleContentProps) {
       <div className="container page">
         <div className="row article-content">
           <div className="col-md-12">
-            <div dangerouslySetInnerHTML={{ __html: sanitizedBodyHtml }} />
+            <div className={styles.markdownBody} dangerouslySetInnerHTML={{ __html: sanitizedBodyHtml }} />
             {tagList.length > 0 && (
               <ul className="tag-list">
                 {tagList.map((tag) => (
@@ -180,8 +180,10 @@ function FollowAuthorButton({ username, following }: FollowAuthorButtonProps) {
       aria-label={isFollowing ? 'Unfollow author' : 'Follow author'}
       className={isFollowing ? 'btn btn-sm btn-secondary' : 'btn btn-sm btn-outline-secondary'}
     >
-      {isFollowing ? <IoRemove size={16} /> : <IoAdd size={16} />}
-      &nbsp; {isFollowing ? 'Unfollow' : 'Follow'} {username}
+      {isFollowing ? <IoRemove size={14} /> : <IoAdd size={14} />}
+      <span>
+        {isFollowing ? 'Unfollow' : 'Follow'} {username}
+      </span>
     </button>
   );
 }
@@ -227,8 +229,8 @@ function FavoriteArticleButton({ favorited, favoritesCount }: FavoriteArticleBut
       aria-label={isFavorited ? 'Unfavorite article' : 'Favorite article'}
       className={isFavorited ? 'btn btn-sm btn-primary' : 'btn btn-sm btn-outline-primary'}
     >
-      <IoHeart size={16} />
-      &nbsp;{isFavorited ? 'Unfavorite' : 'Favorite'}&nbsp;Article&nbsp;
+      <IoHeart size={14} />
+      <span>{isFavorited ? 'Unfavorite' : 'Favorite'} Article</span>
       <span className="counter">({Math.max(0, optimisticFavoritesCount)})</span>
     </button>
   );
@@ -239,7 +241,8 @@ function EditArticleButton() {
 
   return (
     <Link to={`/editor/${slug}`} className="btn btn-sm btn-outline-secondary">
-      <IoCreateOutline size={16} /> Edit Article
+      <IoCreateOutline size={14} />
+      <span>Edit Article</span>
     </Link>
   );
 }
@@ -261,7 +264,8 @@ function DeleteArticleButton() {
       disabled={deleteArticlePending}
       className="btn btn-sm btn-outline-danger"
     >
-      <IoTrash size={16} /> Delete Article
+      <IoTrash size={14} />
+      <span>Delete Article</span>
     </button>
   );
 }
