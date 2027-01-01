@@ -60,6 +60,8 @@ export default (env = {}) => {
 
   return {
     mode: isProd ? 'production' : 'development',
+    // Rspack 2 enables lazyCompilation in dev by default; its proxy interrupts React Router lazy route/action loads.
+    lazyCompilation: false,
     entry: path.resolve(__dirname, 'src', 'app', 'index.tsx'),
     output: {
       path: path.resolve(__dirname, 'build'),
