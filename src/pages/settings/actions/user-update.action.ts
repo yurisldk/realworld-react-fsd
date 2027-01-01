@@ -1,4 +1,4 @@
-import type { ActionFunctionArgs, RouterContextProvider } from 'react-router';
+import type { ActionFunctionArgs } from 'react-router';
 import { setToken } from '~shared/api/auth-storage';
 import {
   getGetCurrentUserQueryKey,
@@ -17,7 +17,7 @@ function createResetKey() {
   return `${Date.now()}-${Math.random().toString(36).slice(2)}`;
 }
 
-export async function userUpdateAction({ request }: ActionFunctionArgs<RouterContextProvider>) {
+export async function userUpdateAction({ request }: ActionFunctionArgs) {
   const formData = await request.formData();
   const rawFields = Object.fromEntries(formData);
   const rawPassword = typeof rawFields.password === 'string' ? rawFields.password.trim() : '';

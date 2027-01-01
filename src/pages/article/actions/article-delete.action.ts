@@ -1,9 +1,9 @@
 import { redirect } from 'react-router';
-import type { ActionFunctionArgs, RouterContextProvider } from 'react-router';
+import type { ActionFunctionArgs } from 'react-router';
 import { deleteArticle } from '~shared/api/generated/fetch/articles/articles';
 import { handleInlineActionError } from '~shared/api/handleApiError';
 
-export async function articleDeleteAction({ request, params }: ActionFunctionArgs<RouterContextProvider>) {
+export async function articleDeleteAction({ request, params }: ActionFunctionArgs) {
   if (!params?.slug) {
     throw new Response('Article not found', { status: 404 });
   }

@@ -1,5 +1,5 @@
 import { redirect } from 'react-router';
-import type { ActionFunctionArgs, RouterContextProvider } from 'react-router';
+import type { ActionFunctionArgs } from 'react-router';
 import { updateArticle } from '~shared/api/generated/fetch/articles/articles';
 import { UpdateArticleBody } from '~shared/api/generated/schemas/updateArticleBody.zod';
 import { handleApiError } from '~shared/api/handleApiError';
@@ -20,7 +20,7 @@ function parseTags(value: FormDataEntryValue | null) {
   );
 }
 
-export async function articleUpdateAction({ request, params }: ActionFunctionArgs<RouterContextProvider>) {
+export async function articleUpdateAction({ request, params }: ActionFunctionArgs) {
   if (!params?.slug) {
     throw new Response('Article not found', { status: 404 });
   }

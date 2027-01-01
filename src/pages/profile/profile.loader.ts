@@ -1,5 +1,5 @@
 import { replace } from 'react-router';
-import type { LoaderFunctionArgs, RouterContextProvider } from 'react-router';
+import type { LoaderFunctionArgs } from 'react-router';
 import { getGetArticlesQueryOptions } from '~shared/api/generated/fetch/articles/articles';
 import { getGetProfileByUsernameQueryOptions } from '~shared/api/generated/fetch/profile/profile';
 import { clearSessionOnUnauthorized } from '~shared/api/handleApiError';
@@ -7,7 +7,7 @@ import { queryClient } from '~shared/api/queryClient';
 import { userContext } from '~shared/lib/react-router/userContext';
 import { getProfileNavigation, parseProfileSearchParams, toProfileSearch } from './profile.state';
 
-export async function profilePageLoader({ request, params, context }: LoaderFunctionArgs<RouterContextProvider>) {
+export async function profilePageLoader({ request, params, context }: LoaderFunctionArgs) {
   if (!params.username) {
     throw new Response('Profile not found', { status: 404 });
   }

@@ -1,8 +1,8 @@
-import type { ActionFunctionArgs, RouterContextProvider } from 'react-router';
+import type { ActionFunctionArgs } from 'react-router';
 import { createArticleFavorite, deleteArticleFavorite } from '~shared/api/generated/fetch/favorites/favorites';
 import { handleInlineActionError } from '~shared/api/handleApiError';
 
-export async function articleFavoriteToggleAction({ request, params }: ActionFunctionArgs<RouterContextProvider>) {
+export async function articleFavoriteToggleAction({ request, params }: ActionFunctionArgs) {
   if (!params?.slug) {
     throw new Response('Article not found', { status: 404 });
   }

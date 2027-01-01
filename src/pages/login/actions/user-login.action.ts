@@ -1,5 +1,5 @@
 import { redirect } from 'react-router';
-import type { ActionFunctionArgs, RouterContextProvider } from 'react-router';
+import type { ActionFunctionArgs } from 'react-router';
 import { setToken } from '~shared/api/auth-storage';
 import {
   getGetCurrentUserQueryKey,
@@ -10,7 +10,7 @@ import { handleApiError, isApiTransportError } from '~shared/api/handleApiError'
 import { queryClient } from '~shared/api/queryClient';
 import { validateSchema } from '~shared/api/validateSchema';
 
-export async function userLoginAction({ request }: ActionFunctionArgs<RouterContextProvider>) {
+export async function userLoginAction({ request }: ActionFunctionArgs) {
   const formData = await request.formData();
   const rawFields = Object.fromEntries(formData);
   const email = typeof rawFields.email === 'string' ? rawFields.email.trim() : '';

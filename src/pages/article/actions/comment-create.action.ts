@@ -1,4 +1,4 @@
-import type { ActionFunctionArgs, RouterContextProvider } from 'react-router';
+import type { ActionFunctionArgs } from 'react-router';
 import { createArticleComment } from '~shared/api/generated/fetch/comments/comments';
 import { CreateArticleCommentBody } from '~shared/api/generated/schemas/createArticleCommentBody.zod';
 import { handleInlineActionError } from '~shared/api/handleApiError';
@@ -12,7 +12,7 @@ function createResetKey() {
   return `${Date.now()}-${Math.random().toString(36).slice(2)}`;
 }
 
-export async function commentCreateAction({ request, params }: ActionFunctionArgs<RouterContextProvider>) {
+export async function commentCreateAction({ request, params }: ActionFunctionArgs) {
   if (!params?.slug) {
     throw new Response('Article not found', { status: 404 });
   }

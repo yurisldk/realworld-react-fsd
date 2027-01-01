@@ -34,7 +34,7 @@ describe('ErrorMessages', () => {
 
 ## Route / Fetcher / Action Integration
 
-For pages using React Router 7 loaders, actions, or `useFetcher`, mount them inside `createMemoryRouter` and `RouterProvider` (wrapped in a fresh `QueryClientProvider` with `retry: false` when React Query is involved):
+For pages using React Router 8 loaders, actions, or `useFetcher`, mount them inside `createMemoryRouter` and `RouterProvider` (wrapped in a fresh `QueryClientProvider` with `retry: false` when React Query is involved):
 
 - Stub HTTP at the network boundary with the shared `mswServer` from `~shared/lib/test/msw-server` (`mswServer.listen({ onUnhandledRequest: 'error' })` / `mswServer.resetHandlers()` / `mswServer.close()`). Note that `vitest.config.mts` sets `__API_URL__` to `'http://api.test/api'`, so handlers match `http://api.test/api/...`.
 - Provide `HydrateFallback: () => null` on test routes that define a `loader` to avoid React Router hydration fallback warnings.
