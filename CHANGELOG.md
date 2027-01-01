@@ -1,5 +1,28 @@
 # Versions
 
+## 3.0.0 (2027-01-02)
+
+### ⚠️ Breaking Changes
+
+- Aligned `openapi.yaml` and Orval-generated client/schemas with the official `realworld-apps/realworld` v3 API contract (nullable `bio`/`image`, `201` comments, `401` login, `409` conflict, `404` responses, `format: email`, optional `limit`/`offset`)
+- Renamed auth token storage key in `localStorage` from `realworld-auth-token` to `jwtToken`
+- Updated canonical Conduit redirects (login, register, and logout to `/`; Settings update to `/profile/:username`), omitted default `limit`/`offset` from `/` and `/profile/:username`, and added `/profile/:username/favorites`
+- Upgraded the frontend toolchain to Rspack 2, Vitest 5, and React Router 8
+
+### 🚀 Features
+
+- Added sanitized Markdown rendering (`marked` + `dompurify`) isolated in the lazy `ArticlePage` chunk with styled blockquotes and code blocks
+- Added official `default-avatar.svg` and shared `UserAvatar` fallback component across all avatar slots for `null`/empty or broken image URLs
+- Replaced the editor tag input with interactive tag pills (add on `Enter`, remove on click, send `tagList: []` when cleared)
+- Aligned Conduit UI details (`noValidate` forms with inline `.error-messages`, `type="text"` image input and single submit button on Settings, `.empty-feed-message`, `Favorite Article`/`Unfavorite Article`, Follow button styles, footer attribution, centered button and navbar icons)
+- Documented `realworld-apps/realworld` as source of truth and explicit deviations in `AGENTS.md`, `.agents/references/agreement.md`, and code-review rules (`SPEC-01`..`SPEC-03`)
+
+### 🐛 Bug Fixes
+
+- Hardened `apiFetch`, `loadUserMiddleware`, and `handleApiError`: reject malformed JSON and unexpected `204`/`null` responses, clear token on `4xx` user fetch while preserving token with `Retry session` on `5xx`/network failures, and surface `400`/`401`/`403`/`404`/`409`/`422`/`5xx`/network form errors inline instead of crashing to `RootErrorBoundary`
+- Disabled Rspack 2 `lazyCompilation` in dev mode to prevent interrupted React Router lazy route and action loads
+- Hardened GitHub Actions permissions, configured Dependabot groups, and resolved all transitive security alerts (`orval/js-yaml` and dependencies)
+
 ## 2.2.0 (2026-12-31)
 
 ### 🚀 Features
