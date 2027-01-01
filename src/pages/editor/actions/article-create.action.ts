@@ -1,5 +1,5 @@
 import { redirect } from 'react-router';
-import type { ActionFunctionArgs, RouterContextProvider } from 'react-router';
+import type { ActionFunctionArgs } from 'react-router';
 import { createArticle } from '~shared/api/generated/fetch/articles/articles';
 import { CreateArticleBody } from '~shared/api/generated/schemas/createArticleBody.zod';
 import { handleApiError } from '~shared/api/handleApiError';
@@ -22,7 +22,7 @@ function parseTags(value: FormDataEntryValue | null) {
   return tags.length > 0 ? tags : undefined;
 }
 
-export async function articleCreateAction({ request }: ActionFunctionArgs<RouterContextProvider>) {
+export async function articleCreateAction({ request }: ActionFunctionArgs) {
   const formData = await request.formData();
   const fields = Object.fromEntries(formData);
   const title = typeof fields.title === 'string' ? fields.title.trim() : '';

@@ -1,7 +1,7 @@
-import type { LoaderFunctionArgs, RouterContextProvider } from 'react-router';
+import type { LoaderFunctionArgs } from 'react-router';
 import { userContext } from '~shared/lib/react-router/userContext';
 
-export async function settingsPageLoader({ context }: LoaderFunctionArgs<RouterContextProvider>) {
+export async function settingsPageLoader({ context }: LoaderFunctionArgs) {
   const userData = context.get(userContext);
 
   if (!userData?.user) {

@@ -1,5 +1,5 @@
 import { replace } from 'react-router';
-import type { LoaderFunctionArgs, RouterContextProvider } from 'react-router';
+import type { LoaderFunctionArgs } from 'react-router';
 import {
   getGetArticlesFeedQueryOptions,
   getGetArticlesQueryOptions,
@@ -10,7 +10,7 @@ import { queryClient } from '~shared/api/queryClient';
 import { userContext } from '~shared/lib/react-router/userContext';
 import { getHomeNavigation, parseHomeSearchParams, toHomeSearch } from './home.state';
 
-export async function homePageLoader({ request, context }: LoaderFunctionArgs<RouterContextProvider>) {
+export async function homePageLoader({ request, context }: LoaderFunctionArgs) {
   const { pathname, searchParams, hash } = new URL(request.url);
   const parsedSearchParams = parseHomeSearchParams(searchParams);
 

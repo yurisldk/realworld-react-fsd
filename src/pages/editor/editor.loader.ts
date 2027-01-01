@@ -1,10 +1,10 @@
-import type { LoaderFunctionArgs, RouterContextProvider } from 'react-router';
+import type { LoaderFunctionArgs } from 'react-router';
 import { getGetArticleQueryOptions } from '~shared/api/generated/fetch/articles/articles';
 import { clearSessionOnUnauthorized } from '~shared/api/handleApiError';
 import { queryClient } from '~shared/api/queryClient';
 import { userContext } from '~shared/lib/react-router/userContext';
 
-export async function editorPageLoader({ request, params, context }: LoaderFunctionArgs<RouterContextProvider>) {
+export async function editorPageLoader({ request, params, context }: LoaderFunctionArgs) {
   if (!params?.slug) {
     throw new Response('Article not found', { status: 404 });
   }

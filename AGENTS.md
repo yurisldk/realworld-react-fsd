@@ -11,7 +11,7 @@
 
 - Three-layer page-scoped structure: `src/app` (shell, root router, layout, root error boundary), `src/pages/*` (vertical route slices), `src/shared/*` (API client, router middleware/context, utilities, shared UI).
 - Layer direction is strictly `app -> pages -> shared`. `src/shared` must not import from `src/pages` or `src/app`; a page slice must not import from another page slice or `src/app`; no circular dependencies.
-- Stack: React 19, TypeScript, React Router 7 (lazy routes, middleware, context, loaders, actions, `useFetcher`), TanStack Query 5, Zod 4 (`zod/mini`), Orval 8, Rspack 2, Vitest 5, Testing Library 16, MSW 2.
+- Stack: React 19, TypeScript, React Router 8 (lazy routes, middleware, context, loaders, actions, `useFetcher`), TanStack Query 5, Zod 4 (`zod/mini`), Orval 8, Rspack 2, Vitest 5, Testing Library 16, MSW 2.
 - Path aliases: `~app/*`, `~pages/*`, `~shared/*`.
 
 ## Workflows and Skills

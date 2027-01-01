@@ -19,7 +19,6 @@ function createMiddlewareArgs(context = new RouterContextProvider()) {
     params: {},
     context,
     pattern: '/',
-    unstable_pattern: '/',
   };
 }
 
